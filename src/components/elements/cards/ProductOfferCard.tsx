@@ -53,13 +53,11 @@ const ProductOfferCard = ({
         </div>
 
         <div className="offer-product-card-btn-states">
-          <Link href="" className="block w-full">
-            <button
-              type="button"
-              className="w-full !border-primary-100 bg-primary-100 text-mono-0 border py-2 px-6 rounded-full cursor-pointer hover:!text-primary-100 transition ease-in hover:!border-primary-100 hover:bg-transparent"
-            >
-              To the offer
-            </button>
+          <Link
+            href=""
+            className="block w-full text-center !border-primary-100 bg-primary-100 text-mono-0 border py-2 px-6 rounded-full cursor-pointer hover:!text-primary-100 transition ease-in hover:!border-primary-100 hover:bg-transparent"
+          >
+            To the offer
           </Link>
         </div>
       </div>

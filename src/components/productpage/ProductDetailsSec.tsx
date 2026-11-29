@@ -48,7 +48,7 @@ import {
   onVendorExitClick,
 } from '@/libs/analytics/vendorExit';
 import { trackProductInterest } from '@/libs/push/priceAlerts';
-import { toMoneyNumber } from '@/libs/money';
+import { formatEuro, toMoneyNumber } from '@/libs/money';
 import PriceAlertToggle from '@/components/productpage/PriceAlertToggle';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import ProductProof from '@/components/elements/ProductProof';
@@ -216,11 +216,8 @@ const parseMoneyEU = (val: MoneyLike): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const formatEUR = (n: number) => {
-  if (!Number.isFinite(n)) return '';
-  // German format: 52,43 €
-  return n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
-};
+/** Deterministic DE money — never Intl (Node vs browser spaces break hydration #418). */
+const formatEUR = (n: number) => formatEuro(n, { fallback: '' });
 
 /** Indexable size landing (/reifen/205-55-r16) when the size is plausible. */
 const landingSizeHref = (p: { width?: string | number; height?: string | number; diameter?: string | number; dimensions?: string; product_name?: string }) => {

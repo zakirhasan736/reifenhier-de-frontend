@@ -57,7 +57,11 @@ async function bounce(req: NextRequest, method: 'GET' | 'POST') {
   }`
 
   const forwardHeaders: HeadersInit = {
-    'user-agent': req.headers.get('user-agent') || 'Reifexa-Bounce',
+    // Never fall back to a UA that matches the backend bot filter
+    // (reifexa-bounce would skip AWIN and send the shopper to /produkte).
+    'user-agent':
+      req.headers.get('user-agent') ||
+      'Mozilla/5.0 (compatible; ReifexaExit/1.0)',
     accept: 'text/html,application/xhtml+xml',
     'x-forwarded-for':
       req.headers.get('x-forwarded-for') ||

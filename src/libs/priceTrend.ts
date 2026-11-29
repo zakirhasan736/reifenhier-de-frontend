@@ -86,11 +86,14 @@ export function buildTrend(
   };
 }
 
-export const eur = (n: number) =>
-  n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Deterministic DE numbers — Intl differs between Node and the browser (React #418). */
+export const eur = (n: number) => n.toFixed(2).replace('.', ',');
 
-export const pct = (n: number) =>
-  `${Math.abs(n).toLocaleString('de-DE', { maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0 })} %`;
+export const pct = (n: number) => {
+  const abs = Math.abs(n);
+  if (abs < 10) return `${abs.toFixed(1).replace('.', ',')} %`;
+  return `${Math.round(abs)} %`;
+};
 
 export function shortDate(day: string) {
   const [y, m, d] = day.split('-');

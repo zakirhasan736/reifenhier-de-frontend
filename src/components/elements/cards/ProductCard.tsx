@@ -599,13 +599,11 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
         </div>
 
         <div className="button-box pt-3">
-          <Link href={`/produkte/${slug}`} passHref>
-            <button
-              type="button"
-              className="w-full flex items-center justify-center gap-1.5 rounded-[10px] bg-primary-100 py-[11px] px-4 text-[14px] font-semibold font-secondary text-mono-0 cursor-pointer transition hover:opacity-90"
-            >
-              Alle Angebote{offerCount > 0 ? ` (${offerCount})` : ''} anzeigen
-            </button>
+          <Link
+            href={`/produkte/${slug}`}
+            className="w-full flex items-center justify-center gap-1.5 rounded-[10px] bg-primary-100 py-[11px] px-4 text-[14px] font-semibold font-secondary text-mono-0 cursor-pointer transition hover:opacity-90"
+          >
+            Alle Angebote{offerCount > 0 ? ` (${offerCount})` : ''} anzeigen
           </Link>
           {showCompareButton && (
             <button

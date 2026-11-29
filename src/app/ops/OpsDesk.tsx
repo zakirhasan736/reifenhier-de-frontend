@@ -8,7 +8,7 @@ const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.reifexa.de').replac
 const TOKEN_KEY = 'rx_ops_token';
 
 type Preset = 'today' | 'yesterday' | 'last7' | 'last28' | 'custom';
-type Tab = 'overview' | 'transactions' | 'homepage' | 'jobs';
+type Tab = 'overview' | 'transactions' | 'tracking' | 'homepage' | 'jobs';
 type Totals = { views: number; clicks: number; sales: number; amount: number; profit: number };
 type Series = {
   grain: 'hour' | 'day';
@@ -42,6 +42,44 @@ type HomeProduct = {
   cheapest_offer?: number;
 };
 type Homepage = { title: string; category: string; seasons: string[]; products: HomeProduct[] };
+type TrackingSample = {
+  product?: string;
+  slug?: string;
+  vendor?: string;
+  vendorId?: string;
+  decoded?: string | null;
+  merchantDeepLink?: string;
+  feedPublisherId?: string;
+  feedMerchantId?: string;
+  finalUrl?: string;
+  forcedA?: string;
+  forcedM?: string;
+  clickref?: string;
+  ours?: boolean;
+  problems?: string[];
+};
+type Tracking = {
+  publisherId?: string | null;
+  config?: {
+    publisherIdSet?: boolean;
+    webhookConfigured?: boolean;
+    pollerConfigured?: boolean;
+    vapidConfigured?: boolean;
+    cloakSecretSet?: boolean;
+  };
+  today?: {
+    localClicks?: number;
+    awinClicks?: number;
+    pending?: number;
+    approved?: number;
+    declined?: number;
+    tinyCommission?: number;
+  };
+  lastTransaction?: { createdAt?: string; source?: string; merchantName?: string; saleAmount?: number; commission?: number; status?: string; clickRef?: string } | null;
+  pushDevices?: number;
+  suspicious?: { vendor: string; vendorId?: string; clicks: number; sales: number; commission?: number }[];
+  samples?: TrackingSample[];
+};
 type TodayTx = { transactionId: string; merchantName?: string; saleAmount?: number; commission?: number; status?: string; transactionDate?: string | null };
 type Overview = {
   products: number;
@@ -119,6 +157,7 @@ export default function OpsDesk() {
   const [txs, setTxs] = useState<Tx[]>([]);
   const [jobs, setJobs] = useState<Jobs | null>(null);
   const [home, setHome] = useState<Homepage | null>(null);
+  const [tracking, setTracking] = useState<Tracking | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftSeason, setDraftSeason] = useState('Winterreifen');
   const [note, setNote] = useState('');
@@ -175,13 +214,14 @@ export default function OpsDesk() {
     if (!token) return;
     if (preset === 'custom' && (!from || !to)) return;
     const qs = rangeQuery();
-    const [o, s, t, j, h, p] = await Promise.all([
+    const [o, s, t, j, h, p, tr] = await Promise.all([
       call('/overview'),
       call(`/series?${qs}`),
       call(`/transactions?${qs}&limit=100`),
       call('/jobs'),
       call('/homepage'),
       call('/push/status'),
+      call('/tracking'),
     ]);
     if (o.ok) setOverview(await o.json());
     if (s.ok) setSeries(await s.json());
@@ -198,6 +238,7 @@ export default function OpsDesk() {
       }
     }
     if (p.ok) setDevices((await p.json()).devices || 0);
+    if (tr.ok) setTracking(await tr.json());
   }, [token, call, preset, from, to, rangeQuery]);
 
   useEffect(() => {
@@ -482,13 +523,13 @@ export default function OpsDesk() {
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1 rounded-full bg-white p-1 shadow-sm">
-            {(['overview', 'transactions', 'homepage', 'jobs'] as const).map((id) => (
+            {(['overview', 'transactions', 'tracking', 'homepage', 'jobs'] as const).map((id) => (
               <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold capitalize ${tab === id ? 'bg-[#12141C] text-white' : 'text-[#3A4050]'}`}>
                 {id}
               </button>
             ))}
           </div>
-          {tab !== 'homepage' && tab !== 'jobs' ? (
+          {tab !== 'homepage' && tab !== 'jobs' && tab !== 'tracking' ? (
             <RangeBar preset={preset} from={from} to={to} onPreset={setPreset} onFrom={setFrom} onTo={setTo} />
           ) : null}
         </div>
@@ -579,6 +620,83 @@ export default function OpsDesk() {
                   {!txs.length ? <tr><td className="py-4 text-[#6B7080]" colSpan={5}>No transactions in this range.</td></tr> : null}
                 </tbody>
               </table>
+            </div>
+          </section>
+        )}
+
+        {tab === 'tracking' && tracking && (
+          <section className="mt-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Kpi label="Local clicks today" value={num(tracking.today?.localClicks)} />
+              <Kpi label="AWIN-attributed clicks today" value={num(tracking.today?.awinClicks)} hint={tracking.publisherId ? `Forced publisher ${tracking.publisherId}` : 'Publisher id missing'} />
+              <Kpi label="Pending sales today" value={num(tracking.today?.pending)} />
+              <Kpi label="Approved sales today" value={num(tracking.today?.approved)} hint={`${num(tracking.today?.declined)} declined · ${num(tracking.today?.tinyCommission)} under 1 €`} />
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {[
+                ['Publisher id', tracking.config?.publisherIdSet ? 'Set' : 'Missing'],
+                ['Webhook', tracking.config?.webhookConfigured ? 'On' : 'Off'],
+                ['AWIN poller', tracking.config?.pollerConfigured ? 'On' : 'Off'],
+                ['Push keys', tracking.config?.vapidConfigured ? 'On' : 'Off'],
+                ['Push devices', num(tracking.pushDevices)],
+              ].map(([label, value]) => (
+                <article key={label} className="rounded-3xl bg-white p-4 shadow-sm">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7080]">{label}</p>
+                  <p className="mt-1 text-lg font-semibold">{value}</p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-5 shadow-sm">
+              <div>
+                <h2 className="font-semibold">Last stored transaction</h2>
+                <p className="mt-1 text-sm text-[#5C6370]">
+                  {tracking.lastTransaction
+                    ? `${when(tracking.lastTransaction.createdAt)} · ${tracking.lastTransaction.merchantName || '–'} · ${eur(tracking.lastTransaction.saleAmount)} · commission ${eur(tracking.lastTransaction.commission)} · ${tracking.lastTransaction.status || '–'} · ${tracking.lastTransaction.source || '–'}`
+                    : 'No AWIN transaction stored yet.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={busy === 'Sales'}
+                onClick={async () => {
+                  setBusy('Sales');
+                  setNote('');
+                  try {
+                    const res = await call('/tracking/refresh-sales', { method: 'POST' });
+                    const body = await res.json().catch(() => ({}));
+                    if (!res.ok) setNote(body.error || 'Could not poll AWIN.');
+                    else setNote(`AWIN poll finished. ${num(body.fresh)} new · ${num(body.seen)} seen${body.skipped ? ` · ${body.skipped}` : ''}${body.error ? ` · ${body.error}` : ''}`);
+                    await load();
+                  } catch (err) {
+                    setNote(err instanceof Error ? err.message : 'Could not poll AWIN.');
+                  } finally {
+                    setBusy('');
+                  }
+                }}
+                className="rounded-xl bg-[#12141C] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {busy === 'Sales' ? 'Polling…' : 'Poll AWIN sales now'}
+              </button>
+            </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <Card title="Suspicious vendors" text="Last 7 days: 8+ local clicks and no stored transaction.">
+                <HBars rows={(tracking.suspicious || []).map((row) => ({ label: row.vendor, value: row.clicks, hint: `${num(row.clicks)} clicks · ${num(row.sales)} sales` }))} />
+              </Card>
+              <Card title="Publisher id on live exits" text="Feed `a=` can be another publisher. The final URL must always be yours.">
+                <ul className="flex flex-col gap-3 text-sm">
+                  {(tracking.samples || []).map((sample) => (
+                    <li key={`${sample.slug}-${sample.vendorId}`} className="rounded-2xl bg-[#F7F8FB] p-3">
+                      <p className="font-semibold">{sample.vendor} · {sample.product}</p>
+                      <p className={`mt-1 text-xs font-semibold ${sample.ours ? 'text-[#0E9F6E]' : 'text-[#D92D20]'}`}>
+                        {sample.ours ? `Forced a=${sample.forcedA} (yours)` : `Wrong or missing a=${sample.forcedA || '–'}`}
+                      </p>
+                      <p className="mt-1 break-all text-xs text-[#5C6370]">feed a={sample.feedPublisherId || '–'} · m={sample.forcedM || '–'} · {sample.clickref || 'no clickref'}</p>
+                      {sample.problems?.length ? <p className="mt-1 text-xs text-[#D92D20]">{sample.problems.join(', ')}</p> : null}
+                    </li>
+                  ))}
+                  {!tracking.samples?.length ? <p className="text-sm text-[#6B7080]">No cloaked offers to inspect.</p> : null}
+                </ul>
+              </Card>
             </div>
           </section>
         )}
