@@ -57,7 +57,7 @@ self.addEventListener('push', (event) => {
       badge: data.badge || '/images/favicon.png',
       tag: data.tag || (admin ? 'reifexa-sale' : 'reifexa-price'),
       renotify: true,
-      silent: deskVisible || data.sound === false,
+      silent: data.sound === false,
       requireInteraction: admin && !deskVisible,
       vibrate: admin ? [140, 70, 140, 70, 220] : [80, 40, 80],
       data: {

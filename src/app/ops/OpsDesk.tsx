@@ -124,6 +124,7 @@ export default function OpsDesk() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState('');
   const [pushOn, setPushOn] = useState(false);
+  const [browserPerm, setBrowserPerm] = useState<NotificationPermission | 'unknown'>('unknown');
   const [devices, setDevices] = useState(0);
   const [live, setLive] = useState(false);
   const homeHydrated = useRef(false);
@@ -135,7 +136,9 @@ export default function OpsDesk() {
   }, []);
 
   useEffect(() => {
-    if (!token || !('serviceWorker' in navigator)) return;
+    if (!token || !('Notification' in window)) return;
+    setBrowserPerm(Notification.permission);
+    if (!('serviceWorker' in navigator)) return;
     navigator.serviceWorker.getRegistration('/').then(async (reg) => {
       const sub = await reg?.pushManager.getSubscription();
       setPushOn(Boolean(sub) && Notification.permission === 'granted');
@@ -317,61 +320,103 @@ export default function OpsDesk() {
     }
   }
 
+  function showLocalNotice(title: string, body: string) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      const notice = new Notification(title, {
+        body,
+        icon: '/images/favicon.png',
+        tag: `rx-ops-local-${Date.now()}`,
+      });
+      window.setTimeout(() => notice.close(), 8000);
+    } catch {
+      /* The service-worker notification is the fallback. */
+    }
+  }
+
   async function enablePush() {
-    unlockAudio();
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      setNote('This browser cannot receive push notifications.');
-      return;
-    }
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') {
-      setNote('Notifications are blocked. Allow them for this site in the browser settings, then try again.');
-      return;
-    }
-    const keyRes = await fetch(`${API}/api/admin-alerts/vapid-public-key`, { cache: 'no-store' });
-    if (!keyRes.ok) {
-      setNote('Push is not configured on the server. VAPID keys are missing.');
-      return;
-    }
-    const { publicKey } = await keyRes.json();
-    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-    await navigator.serviceWorker.ready;
-    const appKey = b64ToUint8(publicKey);
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      try {
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
-      } catch {
-        const old = await reg.pushManager.getSubscription();
-        if (old) await old.unsubscribe();
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+    setNote('');
+    try {
+      if (!window.isSecureContext) {
+        setNote('Open https://www.reifexa.de/ops. This browser will not ask for notification permission on an insecure page.');
+        return;
       }
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      const installed = window.matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
+      if (ios && !installed) {
+        setNote('On iPhone, tap Share, then Add to Home Screen. Open Reifexa from that icon and press Allow notifications there.');
+        return;
+      }
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        setNote('This browser cannot receive push notifications.');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        setBrowserPerm('denied');
+        setNote('This browser already blocked notifications for Reifexa. Click the lock icon in the address bar, set Notifications to Allow, reload, then press this button again.');
+        return;
+      }
+      const perm = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+      setBrowserPerm(perm);
+      if (perm !== 'granted') {
+        setNote(perm === 'denied'
+          ? 'You chose Block. Click the lock icon in the address bar, set Notifications to Allow, reload, and try again.'
+          : 'The browser closed the question without a choice. Press Allow notifications again and choose Allow.');
+        return;
+      }
+      unlockAudio();
+      showLocalNotice('Reifexa Ops', 'This browser is allowed to show sale alerts.');
+      const keyRes = await fetch(`${API}/api/admin-alerts/vapid-public-key`, { cache: 'no-store' });
+      if (!keyRes.ok) {
+        setNote('The browser allowed notifications, but the server has no push keys yet, so a closed tab cannot be reached.');
+        return;
+      }
+      const { publicKey } = await keyRes.json();
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+      await navigator.serviceWorker.ready;
+      const appKey = b64ToUint8(String(publicKey || '').trim());
+      const old = await reg.pushManager.getSubscription();
+      if (old) await old.unsubscribe();
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+      const saved = await call('/push/subscribe', {
+        method: 'POST',
+        body: JSON.stringify({ subscription: sub.toJSON(), label: 'temp admin' }),
+      });
+      if (!saved.ok) {
+        setNote('The browser allowed notifications, but this device could not be saved on the server.');
+        return;
+      }
+      setPushOn(true);
+      const test = await call('/push/test', { method: 'POST' });
+      const body = await test.json().catch(() => ({}));
+      setDevices(body.total || 0);
+      if (body.reason === 'no_vapid') setNote('This browser is saved, but the server has no push keys, so delivery failed.');
+      else if (!body.sent) setNote(body.reason ? `The test was not delivered (${body.reason}).` : 'The test was not delivered.');
+      else setNote(`Allowed. Test sent to ${body.sent} device${body.sent === 1 ? '' : 's'}. You still get these after you close this page.`);
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : 'Could not enable notifications.');
     }
-    const saved = await call('/push/subscribe', {
-      method: 'POST',
-      body: JSON.stringify({ subscription: sub.toJSON(), label: 'temp admin' }),
-    });
-    if (!saved.ok) {
-      setNote('Could not save this device for notifications.');
-      return;
-    }
-    const test = await call('/push/test', { method: 'POST' });
-    const body = await test.json().catch(() => ({}));
-    setPushOn(true);
-    setDevices(body.total || devices);
-    if (body.reason === 'no_vapid') setNote('This browser is saved, but the server has no VAPID keys, so nothing can be delivered.');
-    else if (!body.sent) setNote('This browser is saved, but the test notification was not delivered. Allow notifications for reifexa.de and send the test again.');
-    else setNote(`Test notification sent to ${body.sent} device${body.sent === 1 ? '' : 's'}. New sales use the same path.`);
   }
 
   async function sendTest() {
     unlockAudio();
     setNote('');
-    const test = await call('/push/test', { method: 'POST' });
-    const body = await test.json().catch(() => ({}));
-    if (body.reason === 'no_vapid') setNote('The server has no VAPID keys, so push cannot be delivered.');
-    else if (!body.sent) setNote(body.total ? 'The test was not delivered. Allow notifications and try again.' : 'No device is subscribed yet. Allow notifications first.');
-    else setNote(`Test notification sent to ${body.sent} device${body.sent === 1 ? '' : 's'}.`);
+    try {
+      if (Notification.permission === 'denied') {
+        setNote('Notifications are blocked for this site. Use the lock icon in the address bar and set Notifications to Allow.');
+        return;
+      }
+      showLocalNotice('Test · reifen DE', 'Provision 4,20 € · Umsatz 53,08 €');
+      const test = await call('/push/test', { method: 'POST' });
+      const body = await test.json().catch(() => ({}));
+      if (body.reason === 'no_vapid') setNote('The server has no push keys, so the alert cannot leave this browser.');
+      else if (!body.sent) setNote(body.total ? `The server could not deliver the test${body.reason ? ` (${body.reason})` : ''}. Press Allow notifications again.` : 'No device is subscribed yet. Press Allow notifications first.');
+      else setNote(`Test sent to ${body.sent} device${body.sent === 1 ? '' : 's'}.`);
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : 'Could not send the test.');
+    }
   }
 
   async function saveHomepage(e: FormEvent) {
@@ -426,11 +471,9 @@ export default function OpsDesk() {
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={enablePush} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold">
               <Bell size={16} />
-              {pushOn ? `Notifications on · ${devices}` : 'Allow notifications'}
+              {browserPerm === 'denied' ? 'Notifications blocked' : pushOn ? `Notifications on · ${devices}` : 'Allow notifications'}
             </button>
-            {pushOn ? (
-              <button type="button" onClick={sendTest} className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#12141C]">Send test</button>
-            ) : null}
+            <button type="button" onClick={sendTest} className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#12141C]">Send test</button>
             <button type="button" onClick={logout} className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm text-white/70">
               <LogOut size={15} /> Sign out
             </button>
