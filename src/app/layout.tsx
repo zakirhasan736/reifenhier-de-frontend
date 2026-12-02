@@ -316,7 +316,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         {/* Silktide Cookie Manager */}
         {/* Banner CSS is loaded by the init script below (not render-blocking). */}
         <Script
-          src="/cookie-banner/silktide-consent-manager.min.js?v=1.0.1"
+          src="/cookie-banner/silktide-consent-manager.min.js?v=1.0.2"
           strategy="afterInteractive"
           defer
         />
