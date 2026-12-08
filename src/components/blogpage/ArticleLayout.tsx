@@ -129,13 +129,21 @@ export default function ArticleLayout({
         {/* ---------- Cover + body ---------- */}
         <div className="custom-container">
           {cover ? (
-            <div className="-mt-20 md:-mt-32 overflow-hidden rounded-[20px] shadow-[0_30px_60px_-30px_rgba(15,30,77,0.45)]">
+            // Whole image, never cropped: covers come in 3:2 … 1.9:1, a fixed
+            // 21:9 crop cut tyres and cars off. object-contain in the same frame
+            // empty edges filled with a blurred copy of the same image.
+            <div className="relative -mt-20 md:-mt-32 aspect-[16/9] md:aspect-[21/9] overflow-hidden rounded-[20px] bg-[#0F1E4D] shadow-[0_30px_60px_-30px_rgba(15,30,77,0.45)]">
+              <div
+                aria-hidden
+                className="absolute inset-0 scale-110 bg-cover bg-center opacity-70 blur-2xl"
+                style={{ backgroundImage: `url("${cover}")` }}
+              />
               <BlogCoverImage
                 src={cover}
                 alt={plainTitle}
-                width={1400}
-                height={700}
-                className="aspect-[16/9] md:aspect-[21/9] h-auto w-full object-cover"
+                width={1536}
+                height={864}
+                className="relative z-[1] h-full w-full object-contain"
                 priority
               />
             </div>
