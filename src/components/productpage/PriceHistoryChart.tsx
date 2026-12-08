@@ -11,6 +11,7 @@ import {
   shortDate,
   type PricePoint,
 } from '@/libs/priceTrend';
+import { useBerlinToday } from '@/libs/useBerlinToday';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
 const RANGES = [30, 90, 365] as const;
@@ -76,8 +77,11 @@ export default function PriceHistoryChart({
   productName,
   initialTrend,
   currentBest,
+  today: serverToday,
 }: {
   slug: string;
+  /** Berlin date the server rendered with; keeps hydration text identical */
+  today?: string;
   productName: string;
   /** product.price_trend.points – shown immediately, replaced by API data */
   initialTrend?: PricePoint[];
@@ -121,7 +125,7 @@ export default function PriceHistoryChart({
     };
   }, [slug, days]);
 
-  const today = berlinToday();
+  const today = useBerlinToday(serverToday) || serverToday || berlinToday();
   const from = dayMinus(today, days);
 
   // Best-price line: API history, falling back to the product's own trend

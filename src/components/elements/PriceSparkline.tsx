@@ -1,4 +1,18 @@
+'use client';
+
 import { buildTrend, eur, pct, type PricePoint } from '@/libs/priceTrend';
+import { useBerlinToday } from '@/libs/useBerlinToday';
+
+/** Newest day in the data: a date the server and the browser agree on. */
+function newestDay(points: unknown): string | null {
+  if (!Array.isArray(points)) return null;
+  let max: string | null = null;
+  for (const p of points) {
+    const d = Array.isArray(p) && typeof p[0] === 'string' ? p[0].slice(0, 10) : null;
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && (!max || d > max)) max = d;
+  }
+  return max;
+}
 
 const COLORS = { down: '#1F8A3B', up: '#D33A3A', flat: '#8A8F9C' } as const;
 
@@ -21,7 +35,8 @@ export default function PriceSparkline({
   height?: number;
   className?: string;
 }) {
-  const t = buildTrend(points, current, days);
+  const today = useBerlinToday(newestDay(points));
+  const t = today ? buildTrend(points, current, days, today) : null;
   if (!t || !t.meaningful) return null;
 
   const color = COLORS[t.direction];

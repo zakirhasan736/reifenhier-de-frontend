@@ -42,7 +42,11 @@ export default function PriceTrendChart({
   const color = down ? '#16A34A' : '#DC2626';
   const area = `${d} V${H - pad.b} H${x(points[0][0]).toFixed(1)} Z`;
   const lowPt = points.reduce((a, b) => (b[1] < a[1] ? b : a));
-  const fmt = (s: string) => new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  // Plain string formatting: identical on server and browser in any time zone
+  const fmt = (s: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));
+    return m ? `${m[3]}.${m[2]}.` : new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' });
+  };
   const axisColor = dark ? 'rgba(255,255,255,0.6)' : '#8A90A2';
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Preisverlauf: ${down ? 'gefallen' : 'gestiegen'}`}>
