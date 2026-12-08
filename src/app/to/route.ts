@@ -76,15 +76,17 @@ async function bounce(req: NextRequest, method: 'GET' | 'POST') {
   }
 
   try {
-    // Wait for the API. It returns the AWIN URL (publisher id, merchant id,
-    // clickref) and we redirect the browser straight there from reifexa.de.
-    // Do not abort: a cut-off response drops that AWIN click, and the sale
-    // cannot be attributed.
+    // Ask the API for the AWIN URL (publisher id, merchant id, clickref) and
+    // redirect the browser straight there from reifexa.de. A hung API must not
+    // leave the shopper staring at a spinner (they give up and the click is
+    // lost): after 6 s the browser is sent to the API's /r link itself, which
+    // logs the click (deduped) and goes on to AWIN.
     const res = await fetch(upstream, {
       method: 'GET',
       redirect: 'manual',
       headers: forwardHeaders,
       cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
     })
 
     const location = res.headers.get('location')

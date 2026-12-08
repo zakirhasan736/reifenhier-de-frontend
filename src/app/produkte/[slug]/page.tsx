@@ -22,6 +22,7 @@ import RelatedSearches from '@/components/seo/RelatedSearches';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
 import PriceHistoryChart from '@/components/productpage/PriceHistoryChart';
+import { berlinToday } from '@/libs/priceTrend';
 import { stripInternalLinks } from '@/libs/seo/stripInternalLinks';
 
 // ---- Config ----
@@ -223,6 +224,7 @@ export default async function ProductPage({
           productName={[product.brand_name, product.product_name].filter(Boolean).join(' ')}
           initialTrend={product.price_trend?.points}
           currentBest={Number(product.cheapest_offer) || undefined}
+          today={berlinToday()}
         />
         <RelatedSearches
           className="py-10 md:py-14 bg-[#F6F8FC]"
