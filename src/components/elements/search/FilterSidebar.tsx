@@ -75,6 +75,14 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 }) => {
 
   const [finderMode, setFinderMode] = useState<'size' | 'car'>('size');
+  // A visitor who searched by car before starts on "Nach Auto" (their car is one tap away).
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('rx_my_car')) setFinderMode('car');
+    } catch {
+      /* private mode */
+    }
+  }, []);
   const [brandSearch, setBrandSearch] = useState('');
   const dispatch = useDispatch();
   const filters = useSelector((state: RootState) => state.products.filters);
