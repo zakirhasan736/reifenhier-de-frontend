@@ -80,13 +80,20 @@ export default function FloatingReview() {
   // average rating for the tab (social proof)
   useEffect(() => {
     const c = new AbortController();
-    fetch(`${api}/api/reviews/summary`, { signal: c.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((b) => {
-        if (b && typeof b.count === 'number' && (b.average === null || typeof b.average === 'number')) setSummary(b);
-      })
-      .catch(() => {});
-    return () => c.abort();
+    const load = (fresh = false) =>
+      fetch(`${api}/api/reviews/summary${fresh ? `?t=${Date.now()}` : ''}`, { signal: c.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((b) => {
+          if (b && typeof b.count === 'number' && (b.average === null || typeof b.average === 'number')) setSummary(b);
+        })
+        .catch(() => {});
+    load();
+    const onNew = () => { void load(true); };
+    window.addEventListener('rx-review-submitted', onNew);
+    return () => {
+      c.abort();
+      window.removeEventListener('rx-review-submitted', onNew);
+    };
   }, []);
 
   // pulse a few times, nudge once per session
@@ -152,6 +159,7 @@ export default function FloatingReview() {
       if (response.ok) {
         setState('done');
         quietFor(90);
+        if (kind === 'satisfaction') window.dispatchEvent(new Event('rx-review-submitted'));
       } else setState('error');
     } catch {
       setState('error');
