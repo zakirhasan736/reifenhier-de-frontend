@@ -11,6 +11,10 @@ const SEO_BOTS =
   'Googlebot|GoogleOther|Storebot-Google|AdsBot-Google|Mediapartners-Google|bingbot|msnbot|PerplexityBot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|SeznamBot|ecosia|Applebot';
 
 const nextConfig: import('next').NextConfig = {
+  // The VPS deploy builds into .next-build while the live site keeps serving
+  // .next, then swaps the folders (scripts/vps-update.sh in the backend repo).
+  // `next start` runs without the variable and reads .next.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE_STRING}|${SEO_BOTS}`, 'i'),
   images: {
     // Extra widths so a 1280–1600px wide screen doesn't download the 1920px
