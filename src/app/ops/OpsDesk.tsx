@@ -105,6 +105,15 @@ const eur = (n?: number) => new Intl.NumberFormat('de-DE', { style: 'currency', 
 const num = (n?: number) => new Intl.NumberFormat('de-DE').format(Number(n) || 0);
 const when = (d?: string | null) => (d ? new Date(d).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–');
 
+type SalesSync = { configured: boolean; at: string | null; ok: boolean | null; error: string };
+
+/** Same bytes? (a subscription made with an old VAPID key must be replaced) */
+function sameKey(a: ArrayBuffer | null | undefined, b: Uint8Array) {
+  if (!a) return false;
+  const x = new Uint8Array(a);
+  return x.length === b.length && x.every((v, i) => v === b[i]);
+}
+
 function b64ToUint8(base64: string) {
   const padding = '='.repeat((4 - (base64.length % 4)) % 4);
   const raw = window.atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
@@ -165,6 +174,9 @@ export default function OpsDesk() {
   const [pushOn, setPushOn] = useState(false);
   const [browserPerm, setBrowserPerm] = useState<NotificationPermission | 'unknown'>('unknown');
   const [devices, setDevices] = useState(0);
+  const [endpoint, setEndpoint] = useState('');
+  const [prefs, setPrefs] = useState<{ notifySales: boolean; notifyClicks: boolean } | null>(null);
+  const [salesSync, setSalesSync] = useState<SalesSync | null>(null);
   const [live, setLive] = useState(false);
   const homeHydrated = useRef(false);
   const loadRef = useRef<() => Promise<void>>(async () => undefined);
@@ -181,6 +193,7 @@ export default function OpsDesk() {
     navigator.serviceWorker.getRegistration('/').then(async (reg) => {
       const sub = await reg?.pushManager.getSubscription();
       setPushOn(Boolean(sub) && Notification.permission === 'granted');
+      setEndpoint(sub?.endpoint || '');
     }).catch(() => undefined);
   }, [token]);
 
@@ -220,7 +233,7 @@ export default function OpsDesk() {
       call(`/transactions?${qs}&limit=100`),
       call('/jobs'),
       call('/homepage'),
-      call('/push/status'),
+      call(`/push/status${endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : ''}`),
       call('/tracking'),
     ]);
     if (o.ok) setOverview(await o.json());
@@ -237,9 +250,14 @@ export default function OpsDesk() {
         setDraftSeason(body.category || 'Winterreifen');
       }
     }
-    if (p.ok) setDevices((await p.json()).devices || 0);
+    if (p.ok) {
+      const ps = await p.json();
+      setDevices(ps.devices || 0);
+      setSalesSync(ps.salesSync || null);
+      setPrefs(ps.device?.saved ? { notifySales: ps.device.notifySales, notifyClicks: ps.device.notifyClicks } : null);
+    }
     if (tr.ok) setTracking(await tr.json());
-  }, [token, call, preset, from, to, rangeQuery]);
+  }, [token, call, preset, from, to, rangeQuery, endpoint]);
 
   useEffect(() => {
     loadRef.current = () => load();
@@ -255,7 +273,13 @@ export default function OpsDesk() {
     if (!token) return;
     let stop = false;
     const controller = new AbortController();
-    const announce = (event: { transactionId?: string; vendor?: string; commission?: string; amount?: string; body?: string; title?: string }) => {
+    const announce = (event: { type?: string; kind?: string; transactionId?: string; vendor?: string; commission?: string; amount?: string; body?: string; title?: string }) => {
+      // Clicks: refresh the numbers and show a line, no chime (sales keep the sound).
+      if (event.type === 'click' || event.kind === 'admin_click') {
+        setNote(`Click to ${event.vendor || 'shop'}${event.body ? ` · ${event.body}` : ''}`);
+        loadRef.current().catch(() => undefined);
+        return;
+      }
       const id = event.transactionId || '';
       if (id) {
         if (heardRef.current.has(id)) return;
@@ -301,7 +325,7 @@ export default function OpsDesk() {
               const line = part.split('\n').find((row) => row.startsWith('data:'));
               if (!line) continue;
               const event = JSON.parse(line.slice(5).trim());
-              if (event.type === 'sale' || event.type === 'status') announce(event);
+              if (event.type === 'sale' || event.type === 'status' || event.type === 'click') announce(event);
             }
           }
         } catch {
@@ -418,9 +442,16 @@ export default function OpsDesk() {
       const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
       await navigator.serviceWorker.ready;
       const appKey = b64ToUint8(String(publicKey || '').trim());
-      const old = await reg.pushManager.getSubscription();
-      if (old) await old.unsubscribe();
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+      // One push subscription per browser is shared with the shop's price
+      // alerts. Reuse it: replacing it would silently end this phone's price
+      // alerts. Only a subscription made with another server key is replaced.
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && !sameKey(sub.options?.applicationServerKey, appKey)) {
+        await sub.unsubscribe();
+        sub = null;
+      }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+      setEndpoint(sub.endpoint);
       const saved = await call('/push/subscribe', {
         method: 'POST',
         body: JSON.stringify({ subscription: sub.toJSON(), label: 'temp admin' }),
@@ -438,6 +469,19 @@ export default function OpsDesk() {
       else setNote(`Allowed. Test sent to ${body.sent} device${body.sent === 1 ? '' : 's'}. You still get these after you close this page.`);
     } catch (err) {
       setNote(err instanceof Error ? err.message : 'Could not enable notifications.');
+    }
+  }
+
+  async function savePref(key: 'notifySales' | 'notifyClicks', value: boolean) {
+    if (!endpoint || !prefs) return;
+    const before = prefs;
+    setPrefs({ ...prefs, [key]: value });
+    try {
+      const r = await call('/push/prefs', { method: 'POST', body: JSON.stringify({ endpoint, [key]: value }) });
+      if (!r.ok) throw new Error();
+    } catch {
+      setPrefs(before);
+      setNote('Could not save this setting. Try again.');
     }
   }
 
@@ -533,6 +577,20 @@ export default function OpsDesk() {
             <RangeBar preset={preset} from={from} to={to} onPreset={setPreset} onFrom={setFrom} onTo={setTo} />
           ) : null}
         </div>
+        {pushOn && prefs ? (
+          <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm">
+            <span className="font-semibold">This device gets:</span>
+            <label className="inline-flex items-center gap-2"><input type="checkbox" checked={prefs.notifySales} onChange={(e) => savePref('notifySales', e.target.checked)} /> Sales &amp; status changes</label>
+            <label className="inline-flex items-center gap-2"><input type="checkbox" checked={prefs.notifyClicks} onChange={(e) => savePref('notifyClicks', e.target.checked)} /> Every shop click</label>
+          </div>
+        ) : null}
+        {salesSync && (!salesSync.configured || salesSync.ok === false) ? (
+          <p className="mt-4 rounded-2xl bg-[#FFF4E5] px-4 py-3 text-sm text-[#7A4B00] shadow-sm">
+            {!salesSync.configured
+              ? 'Sales are not syncing from AWIN: AWIN_API_TOKEN (and AWIN_PUBLISHER_ID) is missing in the backend .env. AWIN shows sales, but this desk and sale alerts stay empty until it is set.'
+              : `Sales sync failed${salesSync.at ? ` at ${new Date(salesSync.at).toLocaleTimeString('de-DE')}` : ''}: ${salesSync.error || 'unknown error'}. If it says 401/403, create a new AWIN Personal Access Token.`}
+          </p>
+        ) : null}
         {note ? <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm">{note}</p> : null}
 
         {(tab === 'overview' || tab === 'transactions') && overview?.today ? <TodayStrip today={overview.today} /> : null}

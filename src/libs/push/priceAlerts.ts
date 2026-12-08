@@ -98,7 +98,8 @@ export async function disablePriceAlerts(): Promise<void> {
   const subscription = await registration?.pushManager.getSubscription()
   if (subscription) {
     const endpoint = subscription.endpoint
-    await subscription.unsubscribe().catch(() => undefined)
+    // Do not unsubscribe the browser: the same subscription carries the
+    // owner's /ops alerts on this device. Removing it on the server is enough.
     if (uuid) {
       await fetch(`${API}/api/push/unsubscribe`, {
         method: 'POST',
