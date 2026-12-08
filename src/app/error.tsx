@@ -10,6 +10,10 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
+    // A new deploy replaced the JS files this open page still points to:
+    // reload once to get the new version instead of showing an error.
+    const recover = (window as Window & { __rxChunkRecover?: (e: unknown) => boolean }).__rxChunkRecover;
+    if (recover && recover(error)) return;
     const reporting = window as Window & {
       reifexaErrorReporting?: boolean;
       Sentry?: { captureException: (error: Error) => void };

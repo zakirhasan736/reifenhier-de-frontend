@@ -166,6 +166,19 @@ export default function RootLayout({
           }}
         />
         {/*
+          After a deploy the old JS files are gone. A page that was open before
+          (or a cached HTML on iOS Safari) then fails with "Failed to load chunk"
+          on the next navigation. Reload once to get the new version instead of
+          breaking. Guarded by sessionStorage: at most one reload per 30 s, and
+          no reload at all when storage is blocked (no reload loop).
+        */}
+        <script
+          id="chunk-recovery"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var w=window;if(w.__rxChunkRecover)return;var RE=/ChunkLoadError|Loading chunk [\\w-]+ failed|Failed to load chunk|Loading CSS chunk|Importing a module script failed|error loading dynamically imported module|Failed to fetch dynamically imported module/i,K='rx_chunk_reload';function txt(e){try{return e?String((e.name||'')+' '+(e.message||e)):''}catch(x){return''}}w.__rxChunkRecover=function(err){if(!RE.test(txt(err)))return false;try{if(Date.now()-(Number(sessionStorage.getItem(K))||0)<30000)return false;sessionStorage.setItem(K,String(Date.now()))}catch(x){return false}w.__rxChunkReloading=1;location.reload();return true};w.addEventListener('error',function(e){var t=e.target;if(t&&t!==w&&(t.tagName==='SCRIPT'||t.tagName==='LINK')){var u=t.src||t.href||'';if(u.indexOf('/_next/static/')>-1&&w.__rxChunkRecover({message:'Failed to load chunk '+u}))e.stopImmediatePropagation();return}if(w.__rxChunkRecover(e.error||{message:e.message}))e.preventDefault()},true);w.addEventListener('unhandledrejection',function(e){if(w.__rxChunkRecover(e.reason)){e.preventDefault();e.stopImmediatePropagation()}},true)})();`,
+          }}
+        />
+        {/*
           Google Consent Mode v2 defaults — MUST run before GTM / gtag.js.
           Everything is denied until the visitor accepts in the Silktide banner
           (its onAccept handlers send gtag('consent','update', …)).
@@ -384,6 +397,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                                 if (!window.reifexaErrorReporting) return null;
                                 var err = hint && hint.originalException;
                                 var text = err ? String((err.name || '') + ' ' + (err.message || err)) : '';
+                                var first = event && event.exception && event.exception.values && event.exception.values[0];
+                                var evText = text + ' ' + ((first && first.value) || (event && event.message) || '');
+                                // Old JS after a deploy: the page reloads itself (chunk-recovery), not a bug.
+                                // Still reported if the reload did not fix it (guard already used).
+                                if (window.__rxChunkReloading && /chunk|dynamically imported module/i.test(evText)) return null;
                                 if (window.__rxLeaving && Date.now() - window.__rxLeaving < 15000 &&
                                     /Failed to fetch|Load failed|NetworkError|AbortError|aborted/i.test(text)) return null;
                                 return event;
