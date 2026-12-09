@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Bell, CloudSun, LogOut, Snowflake, Sun } from 'lucide-react';
 import { AreaChart, HBars, type Point } from './charts';
+import AutoApiPanel, { type AutoApiData } from './AutoApiPanel';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.reifexa.de').replace(/\/$/, '');
 const TOKEN_KEY = 'rx_ops_token';
 
 type Preset = 'today' | 'yesterday' | 'last7' | 'last28' | 'custom';
-type Tab = 'overview' | 'transactions' | 'tracking' | 'homepage' | 'jobs';
+type Tab = 'overview' | 'transactions' | 'auto-api' | 'tracking' | 'homepage' | 'jobs';
 type Totals = { views: number; clicks: number; sales: number; amount: number; profit: number };
 type Series = {
   grain: 'hour' | 'day';
@@ -175,7 +176,8 @@ export default function OpsDesk() {
   const [browserPerm, setBrowserPerm] = useState<NotificationPermission | 'unknown'>('unknown');
   const [devices, setDevices] = useState(0);
   const [endpoint, setEndpoint] = useState('');
-  const [prefs, setPrefs] = useState<{ notifySales: boolean; notifyClicks: boolean } | null>(null);
+  const [prefs, setPrefs] = useState<{ notifySales: boolean; notifyClicks: boolean; notifyAutoApi: boolean } | null>(null);
+  const [autoApi, setAutoApi] = useState<AutoApiData | null>(null);
   const [salesSync, setSalesSync] = useState<SalesSync | null>(null);
   const [live, setLive] = useState(false);
   const homeHydrated = useRef(false);
@@ -227,7 +229,7 @@ export default function OpsDesk() {
     if (!token) return;
     if (preset === 'custom' && (!from || !to)) return;
     const qs = rangeQuery();
-    const [o, s, t, j, h, p, tr] = await Promise.all([
+    const [o, s, t, j, h, p, tr, aa] = await Promise.all([
       call('/overview'),
       call(`/series?${qs}`),
       call(`/transactions?${qs}&limit=100`),
@@ -235,6 +237,7 @@ export default function OpsDesk() {
       call('/homepage'),
       call(`/push/status${endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : ''}`),
       call('/tracking'),
+      call(`/auto-api?${qs}`),
     ]);
     if (o.ok) setOverview(await o.json());
     if (s.ok) setSeries(await s.json());
@@ -254,9 +257,10 @@ export default function OpsDesk() {
       const ps = await p.json();
       setDevices(ps.devices || 0);
       setSalesSync(ps.salesSync || null);
-      setPrefs(ps.device?.saved ? { notifySales: ps.device.notifySales, notifyClicks: ps.device.notifyClicks } : null);
+      setPrefs(ps.device?.saved ? { notifySales: ps.device.notifySales, notifyClicks: ps.device.notifyClicks, notifyAutoApi: ps.device.notifyAutoApi !== false } : null);
     }
     if (tr.ok) setTracking(await tr.json());
+    if (aa.ok) setAutoApi(await aa.json());
   }, [token, call, preset, from, to, rangeQuery, endpoint]);
 
   useEffect(() => {
@@ -275,6 +279,13 @@ export default function OpsDesk() {
     const controller = new AbortController();
     const announce = (event: { type?: string; kind?: string; transactionId?: string; vendor?: string; commission?: string; amount?: string; body?: string; title?: string }) => {
       // Clicks: refresh the numbers and show a line, no chime (sales keep the sound).
+      // Auto-API lead (checkout opened / order sent): chime + fresh numbers.
+      if (event.type === 'autoapi' || event.kind === 'admin_autoapi') {
+        playChime();
+        setNote(`${event.title || 'Auto-API lead'}${event.body ? ` · ${event.body}` : ''}`);
+        loadRef.current().catch(() => undefined);
+        return;
+      }
       if (event.type === 'click' || event.kind === 'admin_click') {
         setNote(`Click to ${event.vendor || 'shop'}${event.body ? ` · ${event.body}` : ''}`);
         loadRef.current().catch(() => undefined);
@@ -325,7 +336,7 @@ export default function OpsDesk() {
               const line = part.split('\n').find((row) => row.startsWith('data:'));
               if (!line) continue;
               const event = JSON.parse(line.slice(5).trim());
-              if (event.type === 'sale' || event.type === 'status' || event.type === 'click') announce(event);
+              if (event.type === 'sale' || event.type === 'status' || event.type === 'click' || event.type === 'autoapi') announce(event);
             }
           }
         } catch {
@@ -472,7 +483,7 @@ export default function OpsDesk() {
     }
   }
 
-  async function savePref(key: 'notifySales' | 'notifyClicks', value: boolean) {
+  async function savePref(key: 'notifySales' | 'notifyClicks' | 'notifyAutoApi', value: boolean) {
     if (!endpoint || !prefs) return;
     const before = prefs;
     setPrefs({ ...prefs, [key]: value });
@@ -567,7 +578,7 @@ export default function OpsDesk() {
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1 rounded-full bg-white p-1 shadow-sm">
-            {(['overview', 'transactions', 'tracking', 'homepage', 'jobs'] as const).map((id) => (
+            {(['overview', 'transactions', 'auto-api', 'tracking', 'homepage', 'jobs'] as const).map((id) => (
               <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold capitalize ${tab === id ? 'bg-[#12141C] text-white' : 'text-[#3A4050]'}`}>
                 {id}
               </button>
@@ -582,6 +593,7 @@ export default function OpsDesk() {
             <span className="font-semibold">This device gets:</span>
             <label className="inline-flex items-center gap-2"><input type="checkbox" checked={prefs.notifySales} onChange={(e) => savePref('notifySales', e.target.checked)} /> Sales &amp; status changes</label>
             <label className="inline-flex items-center gap-2"><input type="checkbox" checked={prefs.notifyClicks} onChange={(e) => savePref('notifyClicks', e.target.checked)} /> Every shop click</label>
+            <label className="inline-flex items-center gap-2"><input type="checkbox" checked={prefs.notifyAutoApi} onChange={(e) => savePref('notifyAutoApi', e.target.checked)} /> Auto-API leads &amp; orders</label>
           </div>
         ) : null}
         {salesSync && (!salesSync.configured || salesSync.ok === false) ? (
@@ -594,6 +606,8 @@ export default function OpsDesk() {
         {note ? <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm">{note}</p> : null}
 
         {(tab === 'overview' || tab === 'transactions') && overview?.today ? <TodayStrip today={overview.today} /> : null}
+
+        {tab === 'auto-api' && <AutoApiPanel data={autoApi} />}
 
         {tab === 'overview' && series && (
           <section className="mt-5">

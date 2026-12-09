@@ -3,11 +3,32 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { carSizes, type CarResult, type CarSize } from '@/components/searchlight/api';
 import { CAR_MODELS } from '@/components/searchlight/carModels';
+import { API_BASE } from '@/libs/autoApi';
 
-const vehicles = Object.entries(CAR_MODELS).flatMap(([make, models]) =>
+type Vehicle = { make: string; model: string; label: string; known?: boolean };
+const vehicles: Vehicle[] = Object.entries(CAR_MODELS).flatMap(([make, models]) =>
   models.map(model => ({ make, model, label: `${make} ${model}` })),
 );
-type Vehicle = typeof vehicles[number];
+const keyOf = (v: { make: string; model: string }) => `${v.make} ${v.model}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Models from our vehicle database (same data as the Auto-API) come first and
+ * are marked known; the built-in list stays as a fallback (unknown cars are
+ * looked up once and then added to the database).
+ */
+async function loadCatalog(signal: AbortSignal): Promise<Vehicle[] | null> {
+  try {
+    const r = await fetch(`${API_BASE}/api/fitment/catalog`, { signal });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { makes?: { make: string; models: string[] }[] };
+    if (!Array.isArray(j.makes)) return null;
+    const known: Vehicle[] = j.makes.flatMap(m => m.models.map(model => ({ make: m.make, model, label: `${m.make} ${model}`, known: true })));
+    const seen = new Set(known.map(keyOf));
+    return [...known, ...vehicles.filter(v => !seen.has(keyOf(v)))];
+  } catch {
+    return null;
+  }
+}
 
 const SAVED_KEY = 'rx_my_car';
 // Year list: fixed on the server render (no clock → no hydration mismatch),
@@ -60,17 +81,25 @@ export default function VehicleSizePicker({ onSize, selectedSize }: {
   const [active, setActive] = useState(0);
   const [saved, setSaved] = useState<SavedCar | null>(null);
   const [years, setYears] = useState(() => yearsUpTo(2026));
+  const [list, setList] = useState<Vehicle[]>(vehicles);
+  // build years this model was really made in (from the database)
+  const [modelYears, setModelYears] = useState<string[] | null>(null);
   const pending = useRef<AbortController | null>(null);
 
   // localStorage only after mount (server HTML must not depend on it)
   useEffect(() => {
     setSaved(readSaved());
     setYears(yearsUpTo(Math.max(2026, new Date().getFullYear() + 1)));
-    return () => pending.current?.abort();
+    const catalogAbort = new AbortController();
+    loadCatalog(catalogAbort.signal).then(found => { if (found) setList(found); });
+    return () => {
+      pending.current?.abort();
+      catalogAbort.abort();
+    };
   }, []);
 
   const words = searchText(query).split(' ').filter(Boolean);
-  const matches = !vehicle && words.length ? vehicles.filter(candidate => {
+  const matches = !vehicle && words.length ? list.filter(candidate => {
     const label = searchText(candidate.label);
     return words.every(word => label.includes(word));
   }).slice(0, 8) : [];
@@ -93,6 +122,13 @@ export default function VehicleSizePicker({ onSize, selectedSize }: {
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
+    if (!vehicle || keyOf(vehicle) !== keyOf(selected)) {
+      setModelYears(null);
+      fetch(`${API_BASE}/api/fitment/catalog/years?make=${encodeURIComponent(selected.make)}&model=${encodeURIComponent(selected.model)}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then((j: { years?: number[] } | null) => { if (j?.years?.length) setModelYears(j.years.map(String)); })
+        .catch(() => undefined);
+    }
     setVehicle(selected);
     setQuery(selected.label);
     setBusy(true);
@@ -138,7 +174,7 @@ export default function VehicleSizePicker({ onSize, selectedSize }: {
   }
 
   function reuseSaved(car: SavedCar) {
-    const match = vehicles.find(v => v.make === car.make && v.model === car.model) || { make: car.make, model: car.model, label: `${car.make} ${car.model}` };
+    const match = list.find(v => v.make === car.make && v.model === car.model) || { make: car.make, model: car.model, label: `${car.make} ${car.model}` };
     setYear(car.year || '');
     void lookup(match, car.year || '');
   }
@@ -171,6 +207,7 @@ export default function VehicleSizePicker({ onSize, selectedSize }: {
         onChange={event => {
           clearResult();
           setVehicle(null);
+          setModelYears(null);
           setActive(0);
           setQuery(event.target.value);
         }}
@@ -197,7 +234,7 @@ export default function VehicleSizePicker({ onSize, selectedSize }: {
         }}
       >
         <option value="">Alle Baujahre</option>
-        {years.map(y => <option key={y} value={y}>{y}</option>)}
+        {(modelYears?.length ? modelYears : years).map(y => <option key={y} value={y}>{y}</option>)}
       </select>
     </label>
 
@@ -226,7 +263,7 @@ export default function VehicleSizePicker({ onSize, selectedSize }: {
       </div>
       <p className="text-xs text-[#585D68]">{result.note || 'Bitte die Größe und Fahrzeugfreigabe vor dem Kauf prüfen.'}</p>
       <button type="button" className="text-xs font-semibold text-primary-100 underline"
-        onClick={() => { clearResult(); setVehicle(null); setQuery(''); }}>
+        onClick={() => { clearResult(); setVehicle(null); setModelYears(null); setQuery(''); }}>
         Anderes Auto suchen
       </button>
     </fieldset>}

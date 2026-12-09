@@ -15,6 +15,7 @@ const SECTIONS = [
   ['start', 'Schnellstart'],
   ['auth', 'Schlüssel & IP-Freigabe'],
   ['vehicles', 'GET /vehicles'],
+  ['picker', 'Fahrzeugauswahl (4 Schritte)'],
   ['usage', 'GET /usage'],
   ['response', 'Antwortformat'],
   ['errors', 'Fehlercodes'],
@@ -151,6 +152,33 @@ for v in r.json()["vehicles"]:
             </table>
           </div>
           <p>Beispiele: <code>?make=VW&amp;model=Golf&amp;year=2016</code> · <code>?size=225/45 R17&amp;year=2020</code> · <code>?make=BMW&amp;offset=25</code></p>
+
+          <H2 id="picker">Fahrzeugauswahl in 4 Schritten</H2>
+          <p>
+            Für die bekannte Auswahl <strong>Marke → Modell → Baujahr → Reifengröße</strong> in Ihrem Shop. Jeder Schritt ist ein kleiner Aufruf und
+            zählt als eine Anfrage. Sie sehen nur Modelle Ihres Tarifs; Last- und Geschwindigkeitsindex ab Pro.
+          </p>
+          <div className="overflow-x-auto rounded-[14px] bg-white ring-1 ring-[#E4E7F0]">
+            <table className="w-full min-w-[560px] text-left text-[14px]">
+              <thead className="bg-[#F8F9FC] text-[13px] text-[#5A6072]"><tr><th className="p-3">Schritt</th><th className="p-3">Aufruf</th><th className="p-3">Liefert</th></tr></thead>
+              <tbody>
+                {[
+                  ['1. Marke', 'GET /makes', 'Marken Ihres Tarifs mit Anzahl Modelle, häufigste zuerst'],
+                  ['2. Modell', 'GET /models?make=VW', 'Modellfamilien mit Baujahr-Spanne und Zahl der Generationen'],
+                  ['3. Baujahr', 'GET /years?make=VW&model=Golf', 'Baujahre (neueste zuerst) und Generationen'],
+                  ['4. Größe', 'GET /sizes?make=VW&model=Golf&year=2018', 'Werks-Reifengrößen je Achse für dieses Baujahr'],
+                ].map(([a, b, c]) => (
+                  <tr key={a} className="border-t border-[#F0F2F6]"><td className="p-3 font-semibold">{a}</td><td className="p-3 font-mono text-[13px]">{b}</td><td className="p-3">{c}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Code title="GET /sizes?make=VW&model=Golf&year=2018">{`{ "make": "VW", "model": "Golf", "year": 2018, "verified": true,
+  "sizes": [
+    { "size": "205/55 R16", "variant": "Golf 7 (5G)", "yearFrom": 2012, "yearTo": 2020,
+      "axle": "both", "loadIndex": "91", "speedIndex": "V", "source": "Geprüft von Reifexa" }
+  ], "plan": "pro" }`}</Code>
+          <p>Modelle außerhalb Ihres Tarifs liefern <code>404 model_not_in_plan</code> – ein Upgrade auf Pro oder Advanced schaltet sie frei.</p>
 
           <H2 id="usage">GET /usage</H2>
           <p>Ihr Tarif, die heutigen Anfragen und die freigegebenen IPs. Zählt nicht zum Kontingent.</p>
