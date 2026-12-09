@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ArrowRight, BadgeCheck, CarFront, Code2, Gauge, Globe2, KeyRound, Search, ServerCog, ShieldCheck } from 'lucide-react';
 import PricingPlans from '@/components/autoApi/PricingPlans';
+import AutoApiTrack from '@/components/autoApi/AutoApiTrack';
 import { count, fetchFitmentStats, fetchPlanCatalog, FITMENT_V1 } from '@/libs/autoApi';
 import { SITE_URL } from '@/libs/seo/site';
 
@@ -49,6 +50,7 @@ export default async function AutoApiPage() {
 
   return (
     <main className="bg-[#F6F8FC] pb-20">
+      <AutoApiTrack step="pricing_view" />
       {/* Hero */}
       <section className="relative overflow-hidden text-white bg-gradient-to-br from-[#0B1437] via-[#1B2A6B] to-[#2F4FD8]">
         <span className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full border-[48px] border-white/5" aria-hidden />

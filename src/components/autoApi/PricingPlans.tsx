@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Check, Minus, Sparkles } from 'lucide-react';
-import { PLAN_IDS, eur, modelsLabel, type PlanCatalog, type PlanId } from '@/libs/autoApi';
+import { PLAN_IDS, eur, modelsLabel, trackAutoApi, type PlanCatalog, type PlanId } from '@/libs/autoApi';
 
 const TAGLINE: Record<PlanId, string> = {
   free: 'Zum Ausprobieren und für private Projekte',
@@ -77,6 +77,7 @@ export default function PricingPlans({ catalog }: { catalog: PlanCatalog }) {
               </p>
               <Link
                 href={`/auto-api/checkout?plan=${id}${yearly && p.price ? '&billing=yearly' : ''}`}
+                onClick={() => trackAutoApi('plan_select', { plan: id, billing: yearly && p.price ? 'yearly' : 'monthly' })}
                 className={`mt-6 flex items-center justify-center rounded-[14px] py-3.5 text-[15px] font-semibold transition-all ${
                   featured
                     ? 'sl-white bg-gradient-to-r from-[#4F46E5] to-[#3A64F6] shadow-[0_10px_24px_rgba(58,100,246,0.35)] hover:-translate-y-0.5'

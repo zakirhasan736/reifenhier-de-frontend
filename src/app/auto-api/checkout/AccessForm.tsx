@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, Info, Loader2, Lock, Server } from 'lucide-react';
-import { eur, modelsLabel, PLAN_IDS, type PlanCatalog, type PlanId } from '@/libs/autoApi';
+import { autoApiSid, eur, modelsLabel, PLAN_IDS, trackAutoApi, type PlanCatalog, type PlanId } from '@/libs/autoApi';
 
 const PROBLEMS: Record<string, string> = {
   email: 'Bitte eine gültige geschäftliche E-Mail-Adresse eintragen.',
@@ -48,6 +48,21 @@ export default function AccessForm({
   );
   const price = billing === 'yearly' ? p.priceYearly : p.price;
 
+  // Funnel for the owner dashboard: checkout opened (with the plan from the
+  // pricing page), first field touched. No form contents are sent.
+  const started = useRef(false);
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current) return; // once per page view (dev StrictMode runs effects twice)
+    viewed.current = true;
+    trackAutoApi('checkout_view', { plan: initialPlan, billing: initialBilling });
+  }, [initialPlan, initialBilling]);
+  function onFirstInput() {
+    if (started.current) return;
+    started.current = true;
+    trackAutoApi('form_start', { plan, billing });
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
@@ -68,6 +83,7 @@ export default function AccessForm({
           email: v('email'), name: v('name'), company: v('company'), street: v('street'), zip: v('zip'), city: v('city'),
           country: v('country'), vatId: v('vatId'), website: v('website'), useCase: v('useCase'),
           acceptedTerms: f.get('terms') ? catalog.termsVersion : undefined,
+          sid: autoApiSid(),
         }),
       });
       if (r.ok) {
@@ -102,7 +118,7 @@ export default function AccessForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+    <form onSubmit={submit} onFocusCapture={onFirstInput} className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
       <div className="space-y-6">
         {/* plan */}
         <section className="rounded-[20px] bg-white p-6 ring-1 ring-[#E4E7F0]">
