@@ -44,7 +44,9 @@ export default async function AutoApiPage() {
   const figures = [
     { value: count(stats?.models), fallback: '1.000+', label: 'Modellfamilien' },
     { value: count(stats?.variants), fallback: '3.000+', label: 'Generationen & Varianten' },
-    { value: count(stats?.records), fallback: '10.000+', label: 'Reifengrößen-Zuordnungen' },
+    stats?.versions
+      ? { value: count(stats.versions), fallback: '5.000+', label: 'Versionen (Motor & Ausstattung)' }
+      : { value: count(stats?.records), fallback: '10.000+', label: 'Reifengrößen-Zuordnungen' },
     { value: count(stats?.sizes), fallback: '400+', label: 'verschiedene Reifengrößen' },
   ];
 
