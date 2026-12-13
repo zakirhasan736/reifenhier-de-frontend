@@ -17,6 +17,7 @@ export type AutoApiData = {
     models: number; withSizes: number; reviewed: number; unreviewed: number; failed: number; visitorRequested: number;
     variants: number; records: number; recordsWithIndex: number; aiRecords: number; sizes: number; makes: number;
     yearFrom: number | null; yearTo: number | null; planCoverage: { free: number; pro: number; advanced: number };
+    versions?: number; modelsWithVersions?: number; versionSizes?: number; versionSizesNotSold?: number;
   };
 };
 
@@ -107,7 +108,7 @@ export default function AutoApiPanel({ data }: { data: AutoApiData | null }) {
         <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Mini label="Model families with sizes" value={num(d.withSizes)} sub={`${num(d.models)} in total`} />
           <Mini label="Checked by you" value={num(d.reviewed)} sub={`${pct(d.reviewed, d.withSizes)} · ${num(d.unreviewed)} AI only`} />
-          <Mini label="Generations" value={num(d.variants)} />
+          <Mini label="Generations" value={num(d.variants)} sub={`${num(d.versions)} versions (engine/trim) · goal 5.000+`} />
           <Mini label="Size records" value={num(d.records)} sub={`${pct(d.recordsWithIndex, d.records)} with load/speed index`} />
           <Mini label="Different tyre sizes" value={num(d.sizes)} sub={`${d.makes} makes`} />
           <Mini label="Build years" value={d.yearFrom ? `${d.yearFrom}–${d.yearTo}` : '–'} sub={`${num(d.visitorRequested)} added by visitors`} />
@@ -118,6 +119,7 @@ export default function AutoApiPanel({ data }: { data: AutoApiData | null }) {
           <Cover label="Pro · top 500" have={d.planCoverage.pro} of={500} />
           <Cover label="Advanced · all" have={d.planCoverage.advanced} of={Math.max(d.planCoverage.advanced, d.models)} />
         </div>
+        {d.versionSizes ? <p className="mt-3 text-xs text-[#3A4050]">Versions in {num(d.modelsWithVersions)} models · {pct(d.versionSizesNotSold || 0, d.versionSizes)} of their sizes are not sold by our shops – check those first.</p> : null}
         {d.failed ? <p className="mt-3 text-xs text-[#B54708]">{num(d.failed)} models could not be filled by the AI – review them in /admin-fitment.</p> : null}
       </article>
     </section>

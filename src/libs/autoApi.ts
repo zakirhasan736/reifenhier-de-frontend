@@ -27,11 +27,11 @@ export const FALLBACK_CATALOG: PlanCatalog = {
     },
     pro: {
       name: 'Pro', price: 29, priceYearly: 290, models: 500, ips: 2, daily: 2500, bySize: true, indexes: true, commercial: true,
-      features: ['Die 500 häufigsten Modelle', 'Fahrzeugauswahl: Marke → Modell → Baujahr → Größe', 'Suche nach Reifengröße („Welche Autos fahren 205/55 R16?“)', 'Last- und Geschwindigkeitsindex', '2.500 Anfragen pro Tag', '2 Server-IPs', 'Kommerzielle Nutzung in eigenen Shops und Apps'],
+      features: ['Die 500 häufigsten Modelle', 'Fahrzeugauswahl: Marke → Modell → Baujahr → Größe', 'Motorisierung/Version je Generation (z. B. 2.0 TSI GTI, 180 kW)', 'Suche nach Reifengröße („Welche Autos fahren 205/55 R16?“)', 'Last- und Geschwindigkeitsindex', '2.500 Anfragen pro Tag', '2 Server-IPs', 'Kommerzielle Nutzung in eigenen Shops und Apps'],
     },
     advanced: {
       name: 'Advanced', price: 79, priceYearly: 790, models: null, ips: 5, daily: 10000, bySize: true, indexes: true, commercial: true,
-      features: ['Alle Modelle der Datenbank, auch seltene', 'Fahrzeugauswahl: Marke → Modell → Baujahr → Größe', 'Suche nach Reifengröße', 'Last- und Geschwindigkeitsindex', 'Kennzeichnung geprüfter Datensätze', '10.000 Anfragen pro Tag', '5 Server-IPs', 'Priorisierter Support & Datenkorrekturen'],
+      features: ['Alle Modelle der Datenbank, auch seltene', 'Fahrzeugauswahl: Marke → Modell → Baujahr → Größe', 'Motorisierung/Version je Generation', 'Suche nach Reifengröße', 'Last- und Geschwindigkeitsindex', 'Kennzeichnung geprüfter Datensätze', '10.000 Anfragen pro Tag', '5 Server-IPs', 'Priorisierter Support & Datenkorrekturen'],
     },
   },
 };
@@ -49,7 +49,7 @@ export async function fetchPlanCatalog(): Promise<PlanCatalog> {
   }
 }
 
-export type FitmentStats = { models: number; reviewed: number; variants: number; records: number; sizes: number };
+export type FitmentStats = { models: number; reviewed: number; variants: number; versions?: number; records: number; sizes: number };
 export async function fetchFitmentStats(): Promise<FitmentStats | null> {
   try {
     const r = await fetch(`${API_BASE}/api/fitment/stats`, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(4000) });
