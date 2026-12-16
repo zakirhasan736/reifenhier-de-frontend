@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Bell, CloudSun, LogOut, Snowflake, Sun } from 'lucide-react';
 import { AreaChart, HBars, type Point } from './charts';
 import AutoApiPanel, { type AutoApiData } from './AutoApiPanel';
+import ConversionPanel from './ConversionPanel';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.reifexa.de').replace(/\/$/, '');
 const TOKEN_KEY = 'rx_ops_token';
@@ -750,6 +751,7 @@ export default function OpsDesk() {
                 {busy === 'Sales' ? 'Polling…' : 'Poll AWIN sales now'}
               </button>
             </div>
+            <ConversionPanel call={call} />
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <Card title="Suspicious vendors" text="Last 7 days: 8+ local clicks and no stored transaction.">
                 <HBars rows={(tracking.suspicious || []).map((row) => ({ label: row.vendor, value: row.clicks, hint: `${num(row.clicks)} clicks · ${num(row.sales)} sales` }))} />
