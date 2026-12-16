@@ -27,7 +27,12 @@ function easeOutQuint(t: number) {
   return 1 - Math.pow(1 - t, 5);
 }
 
-function animateScrollLeft(el: HTMLElement, to: number, duration = 620) {
+function animateScrollLeft(
+  el: HTMLElement,
+  to: number,
+  duration = 620,
+  cancelled: () => boolean = () => false,
+) {
   const start = el.scrollLeft;
   const change = to - start;
   if (Math.abs(change) < 1) return Promise.resolve();
@@ -38,6 +43,13 @@ function animateScrollLeft(el: HTMLElement, to: number, duration = 620) {
   return new Promise<void>(resolve => {
     const t0 = performance.now();
     const step = (now: number) => {
+      // A finger touched the carousel mid-animation: hand control back
+      // to the user immediately instead of fighting their swipe.
+      if (cancelled()) {
+        el.style.scrollSnapType = prevSnap;
+        resolve();
+        return;
+      }
       const p = Math.min(1, (now - t0) / duration);
       el.scrollLeft = start + change * easeOutQuint(p);
       if (p < 1) {
@@ -86,6 +98,12 @@ export default function SsrCarousel({
   const scrollerRef = useRef<HTMLDivElement>(null);
   const hoverRef = useRef(false);
   const animatingRef = useRef(false);
+  // Touch/pen interaction: pause autoplay while the user is touching the
+  // carousel and for a while after, so it never yanks the row (or the page)
+  // away from their finger.
+  const touchingRef = useRef(false);
+  const lastTouchRef = useRef(0);
+  const visibleRef = useRef(true);
   const stepRef = useRef(slidesToScroll);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(1);
@@ -105,7 +123,7 @@ export default function SsrCarousel({
     if (next < 0) next = max;
 
     animatingRef.current = true;
-    await animateScrollLeft(el, next, 640);
+    await animateScrollLeft(el, next, 640, () => touchingRef.current);
     animatingRef.current = false;
   }, []);
 
@@ -133,11 +151,43 @@ export default function SsrCarousel({
 
   useEffect(() => {
     if (!autoplayMs || items.length < 2) return;
+    const el = scrollerRef.current;
+    let io: IntersectionObserver | null = null;
+    if (el && 'IntersectionObserver' in window) {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          visibleRef.current = entry.isIntersecting;
+        },
+        { threshold: 0.35 },
+      );
+      io.observe(el);
+    }
     const id = window.setInterval(() => {
-      if (!hoverRef.current && !animatingRef.current) scrollBySlides(1);
+      if (
+        hoverRef.current ||
+        animatingRef.current ||
+        touchingRef.current ||
+        !visibleRef.current ||
+        document.hidden ||
+        Date.now() - lastTouchRef.current < 6000
+      )
+        return;
+      scrollBySlides(1);
     }, autoplayMs);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      io?.disconnect();
+    };
   }, [autoplayMs, items.length, scrollBySlides]);
+
+  const startTouch = () => {
+    touchingRef.current = true;
+    lastTouchRef.current = Date.now();
+  };
+  const endTouch = () => {
+    touchingRef.current = false;
+    lastTouchRef.current = Date.now();
+  };
 
   if (items.length === 0) return null;
 
@@ -193,7 +243,17 @@ export default function SsrCarousel({
         ref={scrollerRef}
         role="region"
         aria-label={ariaLabel}
-        className={`ssr-carousel-track flex overflow-x-auto snap-x snap-mandatory touch-pan-x [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden ${GAP_CLASS[variant]}`}
+        onTouchStart={startTouch}
+        onTouchEnd={endTouch}
+        onTouchCancel={endTouch}
+        onPointerDown={e => {
+          if (e.pointerType !== 'mouse') startTouch();
+        }}
+        // touch-manipulation = pan-x + pan-y + pinch-zoom: horizontal swipes
+        // move the carousel, vertical swipes scroll the PAGE. The previous
+        // `touch-pan-x` blocked vertical scrolling for any swipe that started
+        // on a card, trapping mobile/tablet users on the slider sections.
+        className={`ssr-carousel-track flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-manipulation [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden ${GAP_CLASS[variant]}`}
       >
         {items.map((child, i) => (
           <div
@@ -201,7 +261,7 @@ export default function SsrCarousel({
               React.isValidElement(child) && child.key != null ? child.key : i
             }
             data-ssr-slide
-            className={`ssr-carousel-slide flex h-full min-w-0 shrink-0 snap-start will-change-transform [&>*]:h-full [&>*]:w-full ${SLIDE_CLASS[variant]}`}
+            className={`ssr-carousel-slide flex h-full min-w-0 shrink-0 snap-start [&>*]:h-full [&>*]:w-full ${SLIDE_CLASS[variant]}`}
           >
             {child}
           </div>

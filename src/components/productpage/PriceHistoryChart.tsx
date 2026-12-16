@@ -323,12 +323,17 @@ export default function PriceHistoryChart({
               viewBox={`0 0 ${W} ${H}`}
               width={W}
               height={H}
-              className="block w-full h-auto touch-none select-none"
+              className="block w-full h-auto touch-pan-y select-none"
               role="img"
               aria-label={`Preisverlauf ${productName}: bester Preis ${eur(bestTrend.first)} € vor ${days} Tagen, heute ${eur(bestTrend.last)} €`}
               onPointerMove={onMove}
               onPointerDown={onMove}
               onPointerLeave={() => setHover(null)}
+              // touch-pan-y: a vertical swipe over the chart scrolls the page
+              // (the browser cancels the pointer), a horizontal drag scrubs
+              // through the dates. `touch-none` used to swallow every swipe
+              // over this 260px+ block on phones and tablets.
+              onPointerCancel={() => setHover(null)}
             >
               {yTicks.map(v => (
                 <g key={v}>
