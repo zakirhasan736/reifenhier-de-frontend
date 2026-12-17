@@ -99,7 +99,7 @@ export const metadata: Metadata = {
       // Business profile ownership check — must stay in the homepage <head>
       'business-profile-verification':
         process.env.NEXT_PUBLIC_BUSINESS_PROFILE_VERIFICATION ||
-        'Utvwnd8bcwGXlK2o0hU8kjD-DPUKnguWCN15i3I45Eo',
+        'TalZagRzPope9IlQIEh_StgzP5N-uO8v3q-HMnWiMqk',
       ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
         ? {
             'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION,
