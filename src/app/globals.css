@@ -2812,3 +2812,18 @@ select.sl-select, select.sl-select:focus, select.sl-select:focus-visible, select
 html.rx-ck-open, html.rx-ck-open body { overflow: hidden; }
 /* the banner sits above our shade; Silktide's own backdrop is not needed */
 #silktide-wrapper #silktide-backdrop { background: transparent !important; backdrop-filter: none !important; }
+
+/* /ops desk: the site-wide `* { color: var(--mono-100) }` and the mobile
+   heading sizes (h2 36px ≤ 991px) broke the desk — white text on its dark
+   panels turned dark grey and untitled card headings became huge on phones.
+   Inside the desk, colour and heading size inherit; Tailwind utilities on
+   an element still win (they are in the utilities layer, this is base). */
+@layer base {
+  .ops-desk * {
+    color: inherit;
+  }
+  .ops-desk :is(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    line-height: 1.25;
+  }
+}

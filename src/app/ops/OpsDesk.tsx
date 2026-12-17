@@ -10,7 +10,16 @@ const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.reifexa.de').replac
 const TOKEN_KEY = 'rx_ops_token';
 
 type Preset = 'today' | 'yesterday' | 'last7' | 'last28' | 'custom';
-type Tab = 'overview' | 'transactions' | 'auto-api' | 'tracking' | 'homepage' | 'jobs';
+type Tab = 'overview' | 'transactions' | 'auto-api' | 'tracking' | 'reviews' | 'homepage' | 'jobs';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'transactions', label: 'Transactions' },
+  { id: 'auto-api', label: 'Auto-API' },
+  { id: 'tracking', label: 'Tracking' },
+  { id: 'reviews', label: 'Customer reviews' },
+  { id: 'homepage', label: 'Homepage' },
+  { id: 'jobs', label: 'Jobs' },
+];
 type Totals = { views: number; clicks: number; sales: number; amount: number; profit: number };
 type Series = {
   grain: 'hour' | 'day';
@@ -558,9 +567,11 @@ export default function OpsDesk() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F3F5FA] px-4 py-6 text-[#16171A] md:px-8" onPointerDown={unlockAudio}>
-      <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#12141C] px-5 py-4 text-white">
+    <main className="ops-desk min-h-screen overflow-x-clip bg-[#F3F5FA] px-3 py-4 text-[#16171A] sm:px-4 sm:py-6 md:px-8" onPointerDown={unlockAudio}>
+      {/* Grid children may shrink below their content width, so long product
+          names, URLs and errors truncate/wrap instead of widening the page. */}
+      <div className="mx-auto max-w-6xl [&_.grid>*]:min-w-0">
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#12141C] px-4 py-3 text-white sm:gap-4 sm:px-5 sm:py-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9AA6FF]">Reifexa ops</p>
             <h1 className="text-xl font-semibold">Desk <span className={`ml-2 text-xs font-semibold ${live ? 'text-[#3DDC97]' : 'text-white/40'}`}>{live ? 'Live' : 'Connecting'}</span></h1>
@@ -578,14 +589,14 @@ export default function OpsDesk() {
         </header>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1 rounded-full bg-white p-1 shadow-sm">
-            {(['overview', 'transactions', 'auto-api', 'tracking', 'homepage', 'jobs'] as const).map((id) => (
-              <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold capitalize ${tab === id ? 'bg-[#12141C] text-white' : 'text-[#3A4050]'}`}>
-                {id}
+          <div className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {TABS.map(({ id, label }) => (
+              <button key={id} type="button" onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }} className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ${tab === id ? 'bg-[#12141C] text-white' : 'text-[#3A4050]'}`}>
+                {label}
               </button>
             ))}
           </div>
-          {tab !== 'homepage' && tab !== 'jobs' && tab !== 'tracking' ? (
+          {tab !== 'homepage' && tab !== 'jobs' && tab !== 'tracking' && tab !== 'reviews' ? (
             <RangeBar preset={preset} from={from} to={to} onPreset={setPreset} onFrom={setFrom} onTo={setTo} />
           ) : null}
         </div>
@@ -610,9 +621,11 @@ export default function OpsDesk() {
 
         {tab === 'auto-api' && <AutoApiPanel data={autoApi} />}
 
+        {tab === 'reviews' && <ReviewsPanel api={API} token={token} />}
+
         {tab === 'overview' && series && (
           <section className="mt-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
               <Kpi label="Views" value={num(series.totals.views)} current={series.totals.views} previous={series.previous.views} />
               <Kpi label="Clicks" value={num(series.totals.clicks)} current={series.totals.clicks} previous={series.previous.clicks} />
               <Kpi label="Sales" value={num(series.totals.sales)} current={series.totals.sales} previous={series.previous.sales} hint={eur(series.totals.amount)} />
@@ -699,13 +712,13 @@ export default function OpsDesk() {
 
         {tab === 'tracking' && tracking && (
           <section className="mt-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
               <Kpi label="Local clicks today" value={num(tracking.today?.localClicks)} />
               <Kpi label="AWIN-attributed clicks today" value={num(tracking.today?.awinClicks)} hint={tracking.publisherId ? `Forced publisher ${tracking.publisherId}` : 'Publisher id missing'} />
               <Kpi label="Pending sales today" value={num(tracking.today?.pending)} />
               <Kpi label="Approved sales today" value={num(tracking.today?.approved)} hint={`${num(tracking.today?.declined)} declined · ${num(tracking.today?.tinyCommission)} under 1 €`} />
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5">
               {[
                 ['Publisher id', tracking.config?.publisherIdSet ? 'Set' : 'Missing'],
                 ['Webhook', tracking.config?.webhookConfigured ? 'On' : 'Off'],
@@ -813,7 +826,7 @@ export default function OpsDesk() {
               </button>
             </form>
             <h2 className="mt-6 text-lg font-semibold">Products on the homepage now</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5">
               {home.products.map((product) => {
                 const src = picture(product);
                 const price = product.search_price || product.cheapest_offer;
@@ -862,7 +875,7 @@ function TodayStrip({ today }: { today: Totals & { transactions?: TodayTx[] } })
         </div>
         <p className="text-xs text-white/60">Stays here no matter which range is selected below.</p>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5">
         {[
           ['Views', num(today.views)],
           ['Clicks', num(today.clicks)],
@@ -946,7 +959,7 @@ function Delta({ current, previous }: { current: number; previous: number }) {
 
 function Card({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <article className="rounded-3xl bg-white p-5 shadow-sm">
+    <article className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-5">
       <h2 className="font-semibold">{title}</h2>
       {text ? <p className="mt-1 text-xs text-[#6B7080]">{text}</p> : null}
       <div className="mt-4">{children}</div>
@@ -958,12 +971,12 @@ function JobCard({ title, text, job, busy, onRun, label }: {
   title: string; text: string; job?: Job; busy: boolean; onRun: () => void; label: string;
 }) {
   return (
-    <article className="rounded-3xl bg-white p-5 shadow-sm">
+    <article className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-semibold">{title}</h2>
           <p className="mt-1 max-w-xl text-sm text-[#5C6370]">{text}</p>
-          <p className="mt-2 text-xs text-[#6B7080]">
+          <p className="mt-2 text-xs text-[#6B7080] [overflow-wrap:anywhere]">
             {job?.alive ? `Running${job.progress ? ` · ${job.progress}%` : ''}` : 'Idle'}
             {' · last success '}{when(job?.lastSuccess)}
             {job?.lastError ? ` · last error ${job.lastError}` : ''}

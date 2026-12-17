@@ -134,7 +134,7 @@ export function HBars({ rows }: { rows: { label: string; value: number; hint: st
       {rows.map((row) => (
         <li key={row.label}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="truncate font-medium text-[#16171A]">{row.label}</span>
+            <span className="min-w-0 truncate font-medium text-[#16171A]">{row.label}</span>
             <span className="shrink-0 text-[#5C6370]">{row.hint}</span>
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#EEF1F6]">
