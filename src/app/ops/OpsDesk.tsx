@@ -5,6 +5,7 @@ import { Bell, CloudSun, LogOut, Snowflake, Sun } from 'lucide-react';
 import { AreaChart, HBars, type Point } from './charts';
 import AutoApiPanel, { type AutoApiData } from './AutoApiPanel';
 import ConversionPanel from './ConversionPanel';
+import ReviewsPanel from './ReviewsPanel';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.reifexa.de').replace(/\/$/, '');
 const TOKEN_KEY = 'rx_ops_token';
