@@ -42,7 +42,7 @@ export default function AutoApiPanel({ data }: { data: AutoApiData | null }) {
   const planRows = Object.entries(data.byPlan).sort((a, b) => b[1].checkout_view - a[1].checkout_view);
   return (
     <section className="mt-5 space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Tile label="Leads in checkout" value={num(f.checkout_view)} hint={`${pct(f.checkout_view, f.pricing_view)} of price-page visitors`} />
         <Tile label="Orders sent" value={num(f.submit)} hint={`${pct(f.submit, f.checkout_view)} of checkout visitors`} strong />
         <Tile label="Waiting for you" value={num(data.applications.pending)} hint="pending: check, send invoice, activate" warn={data.applications.pending > 0} />
@@ -54,7 +54,7 @@ export default function AutoApiPanel({ data }: { data: AutoApiData | null }) {
           <h2 className="!text-[16px] !leading-6 font-semibold">Funnel (visitors, selected period)</h2>
           <div className="mt-4 space-y-2.5">
             {STEPS.map(([k, label], i) => (
-              <div key={k} className="grid grid-cols-[170px_1fr_70px] items-center gap-3 text-sm">
+              <div key={k} className="grid grid-cols-[110px_1fr_56px] items-center gap-2 text-sm sm:grid-cols-[170px_1fr_70px] sm:gap-3">
                 <span className="text-[#3A4050]">{label}</span>
                 <span className="h-3 overflow-hidden rounded-full bg-[#EEF1F7]">
                   <span className="block h-full rounded-full bg-[#3A64F6]" style={{ width: `${(f[k] / top) * 100}%`, opacity: 1 - i * 0.12 }} />
@@ -105,7 +105,7 @@ export default function AutoApiPanel({ data }: { data: AutoApiData | null }) {
 
       <article className="rounded-3xl bg-white p-5 shadow-sm">
         <h2 className="!text-[16px] !leading-6 font-semibold">What the API sells today (vehicle data)</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
           <Mini label="Model families with sizes" value={num(d.withSizes)} sub={`${num(d.models)} in total`} />
           <Mini label="Checked by you" value={num(d.reviewed)} sub={`${pct(d.reviewed, d.withSizes)} · ${num(d.unreviewed)} AI only`} />
           <Mini label="Generations" value={num(d.variants)} sub={`${num(d.versions)} versions (engine/trim) · goal 5.000+`} />
