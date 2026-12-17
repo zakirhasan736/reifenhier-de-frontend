@@ -96,6 +96,10 @@ export const metadata: Metadata = {
       process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
       'ENyxcjXAGQNkGU6EMokliGlZyh8nL8ShVPvB6UvtXF0',
     other: {
+      // Business profile ownership check — must stay in the homepage <head>
+      'business-profile-verification':
+        process.env.NEXT_PUBLIC_BUSINESS_PROFILE_VERIFICATION ||
+        'Utvwnd8bcwGXlK2o0hU8kjD-DPUKnguWCN15i3I45Eo',
       ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
         ? {
             'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION,
