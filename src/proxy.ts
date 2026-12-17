@@ -24,8 +24,18 @@ function requestHost(req: NextRequest): string {
  * 2. One URL per landing page: /reifen/205-55-R16 → 308 /reifen/205-55-r16,
  *    /marken/Continental → /marken/continental.
  */
+/**
+ * Ownership-verification files in /public (OpenAI business profile, Google
+ * HTML file). Verifiers request them on the exact host they were given —
+ * often the bare reifexa.de — and may not follow redirects, so these answer
+ * 200 on both hosts instead of 308-ing to www.
+ */
+const VERIFICATION_FILE = /^\/(openai-business-profile-[a-f0-9]+|google[a-z0-9]+)\.html$/i;
+
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+
+  if (VERIFICATION_FILE.test(pathname)) return NextResponse.next();
 
   if (BARE_HOST !== CANONICAL.host && requestHost(req) === BARE_HOST) {
     return NextResponse.redirect(
