@@ -122,6 +122,7 @@ export default function Header() {
     { name: 'Blog', href: '/artikel' },
     { name: 'Reifenpreisvergleich', href: '/reifenpreisvergleich' },
     { name: 'Reifengrößenrechner', href: '/reifengroessen-rechner' },
+    { name: 'Felgenrechner', href: '/felgenrechner' },
     { name: 'Auto-API', href: '/auto-api' },
   ];
 

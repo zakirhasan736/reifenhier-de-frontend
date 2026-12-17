@@ -9,7 +9,7 @@ import { ArrowRight, BadgeCheck, Check, Mail, ShieldCheck } from 'lucide-react';
 
 const FOOTER_COLUMNS: [string, [string, string][]][] = [
   ['Reifen', [['Sommerreifen', '/sommerreifen'], ['Winterreifen', '/winterreifen'], ['Ganzjahresreifen', '/ganzjahresreifen'], ['Reifengrößen', '/reifen'], ['Reifenmarken', '/marken']]],
-  ['Ratgeber & Tools', [['News & Testberichte', '/artikel'], ['Reifengrößenrechner', '/reifengroessen-rechner'], ['Reifenpreisvergleich', '/reifenpreisvergleich'], ['Auto-API', '/auto-api']]],
+  ['Ratgeber & Tools', [['News & Testberichte', '/artikel'], ['Reifengrößenrechner', '/reifengroessen-rechner'], ['Felgenrechner', '/felgenrechner'], ['Reifenpreisvergleich', '/reifenpreisvergleich'], ['Auto-API', '/auto-api']]],
   ['Reifexa', [['Home', '/'], ['Alle Produkte', '/produkte'], ['Favoriten', '/favoriten']]],
 ];
 
