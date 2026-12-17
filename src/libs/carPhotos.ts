@@ -1,4 +1,5 @@
 import type { BodyType } from '@/components/wheels/WheelPreview';
+import { API_BASE } from '@/libs/autoApi';
 
 /**
  * Real side-view car photos for the wheel preview.
@@ -42,8 +43,74 @@ export type CarPhoto = {
   sourceUrl: string;
 };
 
-/** Filled from the reviewed Commons photos (see PR description). */
-export const CAR_PHOTOS: CarPhoto[] = [];
+/** What /api/wheels/car-photos returns (photos approved in /ops → Autofotos). */
+export type ApiCarPhoto = {
+  key: string;
+  make: string;
+  model: string;
+  url: string;
+  pageUrl: string;
+  width?: number;
+  height?: number;
+  license: string;
+  licenseUrl?: string;
+  artist: string;
+  front: { x: number; y: number };
+  rear: { x: number; y: number };
+  r: number;
+  squash?: number;
+  rimR?: number;
+  rimInch?: number;
+  body?: BodyType;
+};
+
+/** API record → scene geometry (x/rx share of width, y/ry share of height). */
+export function fromApi(p: ApiCarPhoto): CarPhoto {
+  const w = p.width || 1280;
+  const h = p.height || 800;
+  const squash = p.squash || 1;
+  const rimR = p.rimR || p.r * 0.66;
+  const spot = (c: { x: number; y: number }): WheelSpot => ({
+    x: c.x,
+    y: c.y,
+    rimRx: rimR,
+    rimRy: (rimR * w * squash) / h,
+    tyreRx: p.r,
+  });
+  return {
+    id: p.key,
+    make: p.make,
+    model: p.model,
+    // "Golf 7" also matches a visitor who picked just "Golf"
+    match: Array.from(new Set([p.model, p.model.replace(/\s*(\d+|[IVX]+|mk\s?\d+|\(.*\))\s*$/i, '').trim()].filter(Boolean))),
+    body: p.body || 'kompakt',
+    src: p.url,
+    w,
+    h,
+    rimInch: p.rimInch || 17,
+    wheels: [spot(p.front), spot(p.rear)],
+    author: p.artist,
+    license: p.license,
+    licenseUrl: p.licenseUrl || p.pageUrl,
+    sourceUrl: p.pageUrl,
+  };
+}
+
+/** Approved photos, loaded once per page view and shared by every preview. */
+export let CAR_PHOTOS: CarPhoto[] = [];
+let loading: Promise<CarPhoto[]> | null = null;
+export function loadCarPhotos(): Promise<CarPhoto[]> {
+  if (!loading) {
+    loading = fetch(`${API_BASE}/api/wheels/car-photos`)
+      .then(r => (r.ok ? r.json() : { photos: [] }))
+      .then((j: { photos?: ApiCarPhoto[] }) => {
+        CAR_PHOTOS = (j.photos || []).filter(p => p?.url && p.front && p.rear && p.r).map(fromApi);
+        return CAR_PHOTOS;
+      })
+      .catch(() => (CAR_PHOTOS = []));
+  }
+  return loading;
+}
 
 const norm = (s = '') =>
   s

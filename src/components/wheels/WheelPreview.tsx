@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import PhotoCarScene from './PhotoCarScene';
-import { CAR_PHOTOS, carPhotoById, findCarPhoto } from '@/libs/carPhotos';
+import { carPhotoById, findCarPhoto, loadCarPhotos, type CarPhoto } from '@/libs/carPhotos';
 
 /**
  * Live preview: the real wheel photo placed in both arches of a drawn
@@ -249,20 +249,39 @@ export default function WheelPreview({
   const [car, setCar] = useState(carLabel || '');
   const [photoId, setPhotoId] = useState<string>('');
   const [photoFailed, setPhotoFailed] = useState(false);
-  const photo = photoFailed ? undefined : carPhotoById(photoId);
+  const [photos, setPhotos] = useState<CarPhoto[]>([]);
+  const photo = photoFailed ? undefined : photos.find(p => p.id === photoId);
+
+  useEffect(() => {
+    let alive = true;
+    loadCarPhotos().then(list => {
+      if (!alive || !list.length) return;
+      setPhotos(list);
+      try {
+        const saved = JSON.parse(localStorage.getItem('rx_preview') || 'null');
+        const myCar = JSON.parse(localStorage.getItem('rx_my_car') || 'null');
+        // the visitor's own car wins; otherwise the photo they picked last time
+        const mine = carLabel ? findCarPhoto('', carLabel) : myCar ? findCarPhoto(myCar.make, myCar.model) : undefined;
+        if (mine) setPhotoId(mine.id);
+        else if (saved?.photo && carPhotoById(saved.photo)) setPhotoId(saved.photo);
+      } catch {
+        /* ignore */
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [carLabel]);
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('rx_preview') || 'null');
       if (saved?.paint) setPaint(saved.paint);
-      if (saved?.photo && carPhotoById(saved.photo)) setPhotoId(saved.photo);
       const myCar = JSON.parse(localStorage.getItem('rx_my_car') || 'null');
       if (!carLabel && myCar?.make && myCar?.model) {
         // a known car decides the body (Tiguan → SUV), so label and drawing match
         setCar(`${myCar.make} ${myCar.model}`);
         if (!defaultBody) setBody(guessBody(myCar.model));
-        const p = findCarPhoto(myCar.make, myCar.model);
-        if (p) setPhotoId(p.id);
       } else if (!defaultBody && saved?.body && saved.body in SHAPES) {
         setBody(saved.body);
       }
@@ -298,7 +317,7 @@ export default function WheelPreview({
         {photo ? null : scene}
         {photo ? null : <span className="absolute bottom-2 right-3 text-[10.5px] text-[#6B6E76]">Symbolische Darstellung · {rimInch} Zoll</span>}
       </div>
-      {CAR_PHOTOS.length ? (
+      {photos.length ? (
         <label className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-[#3A4050]">
           <span className="shrink-0">Echtes Auto:</span>
           <select
@@ -312,7 +331,7 @@ export default function WheelPreview({
             className="min-w-0 flex-1 rounded-[10px] border border-[#DADFE8] bg-mono-0 px-2.5 py-1.5 text-[13px] font-medium"
           >
             <option value="">Zeichnung (Karosserie wählen)</option>
-            {CAR_PHOTOS.map(p => (
+            {photos.map(p => (
               <option key={p.id} value={p.id}>
                 {p.make} {p.model}
               </option>
