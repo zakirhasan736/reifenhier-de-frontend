@@ -6,6 +6,7 @@ import FeaturedProducts from '@/components/homepage/FeaturedProducts';
 import HowItWorks from '@/components/homepage/HowItWorks';
 import LatestProducts from '@/components/homepage/LatestProducts';
 import NewArticles from '@/components/homepage/Blogs';
+import WheelsShowcase from '@/components/homepage/WheelsShowcase';
 import {
   getFeaturedHomeData,
   getHomeBrands,
@@ -29,6 +30,8 @@ const HomePageMain = async () => {
       />
       <NewArticles limit={8} />
       <LatestProducts products={latestProducts} />
+      {/* New: wheels — below the tyre sections, hidden until wheels are live */}
+      <WheelsShowcase />
       <BrandCategory brands={brands} />
       <AboutUs />
       <HowItWorks />

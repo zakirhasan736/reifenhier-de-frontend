@@ -1,5 +1,6 @@
 
 'use client';
+import { CircleDot } from 'lucide-react';
 
 import { usePathname } from 'next/navigation';
 import React, { useState, useEffect } from 'react';
@@ -70,6 +71,11 @@ export default function Header() {
           alt="all-season"
         />
       ),
+    },
+    {
+      name: 'Felgen',
+      href: '/felgen',
+      icon: <CircleDot className="text-[#5B6170]" size={17} strokeWidth={2.4} />,
     },
   ];
 
@@ -155,14 +161,14 @@ export default function Header() {
         <div className="custom-container flex items-center justify-between">
           {/* LOGO + PRODUCT CATEGORY NAV */}
           <div className="logo-section flex items-center gap-8 max-sm:justify-center max-sm:pt-1">
-            <Link href="/" className="text-2xl font-bold text-mono-100">
+            <Link href="/" className="shrink-0 text-2xl font-bold text-mono-100">
               {/* LCP candidate: preloaded, small file, real aspect ratio (480×183) */}
               <Image
                 priority
                 width={480}
                 height={183}
                 sizes="155px"
-                className="h-[59px] w-auto"
+                className="h-[59px] w-auto min-w-[155px]"
                 src="/images/reifexa_de_logo_sm.png"
                 alt="reifexa de brand logo"
               />
@@ -172,7 +178,8 @@ export default function Header() {
             <nav className="nav-section hidden lg:block px-[6px] border !border-secondary-100/20 rounded-full">
               <ul className="flex items-center gap-0">
                 {shopCategories.map(({ name, href, icon }) => (
-                  <li key={name}>
+                  // "Felgen" only where the bar has room; below xl it is in the menu/footer/homepage
+                  <li key={name} className={href === '/felgen' ? 'hidden xl:block' : undefined}>
                     <Link
                       href={href}
                       className={`flex items-center gap-2 text-[14px] capitalize px-[18px] py-3 transition

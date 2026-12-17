@@ -8,7 +8,7 @@ import toast  from 'react-hot-toast';
 import { ArrowRight, BadgeCheck, Check, Mail, ShieldCheck } from 'lucide-react';
 
 const FOOTER_COLUMNS: [string, [string, string][]][] = [
-  ['Reifen', [['Sommerreifen', '/sommerreifen'], ['Winterreifen', '/winterreifen'], ['Ganzjahresreifen', '/ganzjahresreifen'], ['Reifengrößen', '/reifen'], ['Reifenmarken', '/marken']]],
+  ['Reifen', [['Sommerreifen', '/sommerreifen'], ['Winterreifen', '/winterreifen'], ['Ganzjahresreifen', '/ganzjahresreifen'], ['Reifengrößen', '/reifen'], ['Reifenmarken', '/marken'], ['Felgen', '/felgen']]],
   ['Ratgeber & Tools', [['News & Testberichte', '/artikel'], ['Reifengrößenrechner', '/reifengroessen-rechner'], ['Reifenpreisvergleich', '/reifenpreisvergleich'], ['Auto-API', '/auto-api']]],
   ['Reifexa', [['Home', '/'], ['Alle Produkte', '/produkte'], ['Favoriten', '/favoriten']]],
 ];
