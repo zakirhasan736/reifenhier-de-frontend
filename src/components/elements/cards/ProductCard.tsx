@@ -363,9 +363,12 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
 
   return (
     <div className="product-card-item product-card-v2 group bg-mono-0 border border-[#E9ECF3] rounded-[16px] transition-all ease-out flex h-full w-full flex-col duration-300 hover:border-[#C9D6FC] hover:-translate-y-0.5">
+      {/* Phones (< 640px): image left, key facts right — same information,
+          roughly half the height. Tablet/desktop keep the stacked layout. */}
+      <div className="p-card-top flex flex-col max-sm:flex-row max-sm:items-start max-sm:gap-3 max-sm:px-3 max-sm:pt-3">
       {/* ---------- Image stage ---------- */}
-      <div className="p-card-header p-2.5 relative">
-        <div className="card-header-image relative w-full h-[170px] bg-[#F5F7FB] flex items-center justify-center rounded-[12px] overflow-hidden">
+      <div className="p-card-header p-2.5 relative max-sm:p-0 max-sm:w-[104px] max-sm:shrink-0">
+        <div className="card-header-image relative w-full h-[170px] max-sm:h-[112px] bg-[#F5F7FB] flex items-center justify-center rounded-[12px] overflow-hidden">
           <Link
             href={`/produkte/${slug}`}
             prefetch
@@ -373,20 +376,20 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
             className="absolute inset-0 z-10"
           />
           <OptimizedImage
-            className="w-auto h-[150px] object-contain transition-transform duration-300 group-hover:scale-[1.04] pointer-events-none"
+            className="w-auto h-[150px] max-sm:h-[92px] max-sm:max-w-[96px] object-contain transition-transform duration-300 group-hover:scale-[1.04] pointer-events-none"
             width={320}
             height={159}
             src={mainImage}
             alt=""
             fetchPriority={isPriority ? 'high' : 'auto'}
             priority={isPriority}
-            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 22vw"
+            sizes="(max-width: 640px) 104px, (max-width: 1024px) 30vw, 22vw"
             fallbacks={imageFallbacks}
             fallback="/images/realistic-complete-set-car-wheels-2.png"
           />
 
-          <div className="status-area absolute top-2 left-2 right-2 z-50 flex items-start justify-between pointer-events-none">
-            <p className="review-rating pointer-events-auto inline-flex items-center gap-1 rounded-full bg-mono-0/95 px-2 py-1 text-[12px] font-medium font-secondary leading-none text-[#16171A] shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
+          <div className="status-area absolute top-2 left-2 right-2 max-sm:top-1 max-sm:right-1 max-sm:left-auto z-50 flex items-start justify-between pointer-events-none">
+            <p className="review-rating max-sm:hidden pointer-events-auto inline-flex items-center gap-1 rounded-full bg-mono-0/95 px-2 py-1 text-[12px] font-medium font-secondary leading-none text-[#16171A] shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
               <Image
                 src="/images/icons/stars.svg"
                 alt="average rating"
@@ -404,7 +407,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
             <button
               onClick={handleToggleWishlist}
               aria-label={isFavorited ? 'Von der Wunschliste entfernen' : 'Zu den Favoriten hinzufügen'}
-              className="pointer-events-auto cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-full bg-mono-0/95 shadow-[0_1px_3px_rgba(16,24,40,0.08)] transition-transform hover:scale-110"
+              className="pointer-events-auto cursor-pointer inline-flex h-8 w-8 max-sm:h-7 max-sm:w-7 items-center justify-center rounded-full bg-mono-0/95 shadow-[0_1px_3px_rgba(16,24,40,0.08)] transition-transform hover:scale-110"
             >
               <div className="relative w-[18px] h-[18px]">
                 <OptimizedImage
@@ -425,40 +428,40 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
           <ProductProof
             productId={_id}
             slug={slug}
-            className="absolute top-11 left-2 z-40"
+            className="absolute top-11 left-2 max-sm:top-auto max-sm:bottom-1 max-sm:left-1 z-40"
           />
-          <span className="product-sku pointer-events-none absolute bottom-2 left-2 z-40 rounded-[6px] bg-[#16171A]/85 px-2 py-1 text-[12px] font-semibold font-secondary leading-none text-mono-0 tabular-nums">
+          <span className="product-sku max-sm:hidden pointer-events-none absolute bottom-2 left-2 z-40 rounded-[6px] bg-[#16171A]/85 px-2 py-1 text-[12px] font-semibold font-secondary leading-none text-mono-0 tabular-nums">
             {dimensions}
           </span>
           {savingsLabel ? (
-            <div className="absolute bottom-2 right-2 z-40 rounded-[6px] bg-mono-0">
+            <div className="absolute bottom-2 right-2 z-40 rounded-[6px] bg-mono-0 max-sm:hidden">
               <SavingsPercentBadge label={savingsLabel} tooltipPlacement="left" />
             </div>
           ) : null}
         </div>
       </div>
 
-      {/* ---------- Body ---------- */}
-      <div className="p-card-body flex flex-1 flex-col px-4 pt-2 pb-0">
-        <div className="card-header-bottom flex items-center gap-2 justify-between w-full mb-2">
-          <div className="h-[35px] min-w-0 max-w-[130px] flex items-center justify-start">
+      {/* ---------- Key facts ---------- */}
+      <div className="p-card-info px-4 pt-2 max-sm:p-0 max-sm:min-w-0 max-sm:flex-1">
+        <div className="card-header-bottom flex items-center gap-2 max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-0.5 justify-between w-full mb-2 max-sm:mb-1">
+          <div className="h-[35px] max-sm:h-[22px] min-w-0 max-w-[130px] max-sm:max-w-full flex items-center justify-start">
             {brand_logo ? (
               <Image
                 loading="lazy"
                 src={brand_logo}
-                className="h-[30px] w-auto object-contain mr-auto"
+                className="h-[30px] max-sm:h-[20px] w-auto object-contain mr-auto"
                 alt="product brand"
                 width={110}
                 height={35}
               />
             ) : (
-              <p className="text-[#404042] text-[14px] font-semibold font-secondary">
+              <p className="text-[#404042] text-[14px] max-sm:text-[13px] font-semibold font-secondary truncate">
                 {brand_name}
               </p>
             )}
           </div>
           <p
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium font-secondary ${
+            className={`inline-flex shrink-0 items-center gap-1.5 max-sm:gap-1 whitespace-nowrap text-[12px] max-sm:text-[11px] font-medium font-secondary ${
               isInStock ? 'text-[#1F7A3A]' : 'text-[#B42318]'
             }`}
           >
@@ -471,22 +474,22 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
           </p>
         </div>
 
-        <h3 className="h6 text-[15px] text-[#16171A] min-h-[38px] font-semibold font-primary leading-[1.3] line-clamp-2 mb-1">
+        <h3 className="h6 text-[15px] max-sm:text-[14px] text-[#16171A] min-h-[38px] max-sm:min-h-0 font-semibold font-primary leading-[1.3] line-clamp-2 mb-1 max-sm:mb-0.5">
           <Link href={`/produkte/${slug}`} className="underline decoration-[#C5CAD6] underline-offset-[3px] hover:text-primary-100 hover:decoration-primary-100 transition-colors">
             {[brand_name, product_name].filter(Boolean).join(' ')}
           </Link>
         </h3>
 
-        <p className="tyres-category text-left capitalize text-[#6B6E76] text-[13px] font-secondary mb-3">
+        <p className="tyres-category text-left capitalize text-[#6B6E76] text-[13px] max-sm:text-[12px] font-secondary mb-3 max-sm:mb-1.5">
           {merchant_product_third_category}
           {merchant_product_third_category && dimensions ? ' · ' : ''}
           {dimensions}
         </p>
 
         {/* EU label */}
-        <ul className="attributes flex items-center gap-1.5 flex-wrap mb-2">
+        <ul className="attributes flex items-center gap-1.5 max-sm:gap-1 flex-wrap mb-2 max-sm:mb-0">
           {fuelLetter && (
-            <li className="fuelclass inline-flex items-center gap-1.5 rounded-[8px] border border-[#EEF0F4] pl-1.5 pr-1 py-1 font-secondary text-[13px]">
+            <li className="fuelclass inline-flex items-center gap-1.5 rounded-[8px] border border-[#EEF0F4] pl-1.5 pr-1 py-1 max-sm:py-0.5 font-secondary text-[13px] max-sm:text-[12px]">
               <span
                 className="tooltip tooltip-bottom cursor-pointer flex items-center"
                 data-tip={EU_LABEL_TIPS.fuel}
@@ -502,7 +505,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
             </li>
           )}
           {wetLetter && (
-            <li className="fuelconsumption inline-flex items-center gap-1.5 rounded-[8px] border border-[#EEF0F4] pl-1.5 pr-1 py-1 font-secondary text-[13px]">
+            <li className="fuelconsumption inline-flex items-center gap-1.5 rounded-[8px] border border-[#EEF0F4] pl-1.5 pr-1 py-1 max-sm:py-0.5 font-secondary text-[13px] max-sm:text-[12px]">
               <span
                 className="tooltip tooltip-bottom cursor-pointer flex items-center"
                 data-tip={EU_LABEL_TIPS.wet}
@@ -518,7 +521,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
             </li>
           )}
           {noiseLetter && (
-            <li className="externalrollingnoiseindbt inline-flex items-center gap-1.5 rounded-[8px] border border-[#EEF0F4] px-1.5 py-1 font-secondary text-[13px] font-semibold text-[#404042]">
+            <li className="externalrollingnoiseindbt inline-flex items-center gap-1.5 rounded-[8px] border border-[#EEF0F4] px-1.5 py-1 max-sm:py-0.5 font-secondary text-[13px] max-sm:text-[12px] font-semibold text-[#404042]">
               <span
                 className="tooltip tooltip-bottom cursor-pointer flex items-center"
                 data-tip={EU_LABEL_TIPS.noise}
@@ -528,49 +531,61 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
               <span className="leading-[20px]">{noiseLetter}</span>
             </li>
           )}
+          {Number(average_rating) > 0 ? (
+            <li className="sm:hidden inline-flex items-center gap-1 px-1 font-secondary text-[12px] font-medium text-[#16171A]">
+              <Image src="/images/icons/stars.svg" alt="Bewertung" width={12} height={12} loading="lazy" />
+              {Number(average_rating).toFixed(1).replace('.', ',')}
+            </li>
+          ) : null}
         </ul>
+      </div>
+      </div>
+
+      {/* ---------- Body ---------- */}
+      <div className="p-card-body flex flex-1 flex-col px-4 max-sm:px-3 pt-0 max-sm:pt-2.5 pb-0">
 
         {/* Human-readable highlights */}
         <div className="grid grid-cols-2 gap-1.5 w-full">
           <div
             style={{ backgroundColor: fuelMeta.bg }}
-            className="min-w-0 rounded-[8px] px-2 py-1.5 flex flex-col gap-0.5 items-start"
+            className="min-w-0 rounded-[8px] px-2 py-1.5 max-sm:py-1 flex flex-col max-sm:flex-row max-sm:items-center gap-0.5 max-sm:gap-1 items-start"
           >
             <div className="flex items-center gap-1 text-[#6B6E76] max-w-full">
-              <Leaf size={11} />
-              <span className="text-[10px] font-semibold leading-none truncate">
+              <Leaf size={11} className="shrink-0 max-[380px]:hidden" />
+              <span className="text-[10px] font-semibold leading-none truncate max-sm:sr-only">
                 Kraftstoffeffizienz
               </span>
             </div>
-            <span className="text-[10px] font-bold leading-tight max-w-full" style={{ color: fuelMeta.color }}>
+            <span className="min-w-0 text-[10px] max-sm:text-[10.5px] max-[380px]:text-[10px] font-bold leading-tight max-w-full [overflow-wrap:anywhere]" style={{ color: fuelMeta.color }}>
               {fuelMeta.textDE}
             </span>
           </div>
           <div
             style={{ backgroundColor: wetMeta.bg }}
-            className="min-w-0 rounded-[8px] px-2 py-1.5 flex flex-col gap-0.5 items-start"
+            className="min-w-0 rounded-[8px] px-2 py-1.5 max-sm:py-1 flex flex-col max-sm:flex-row max-sm:items-center gap-0.5 max-sm:gap-1 items-start"
           >
             <div className="flex gap-1 items-center text-[#6B6E76] max-w-full">
-              <CloudRain size={11} />
-              <span className="text-[10px] font-semibold leading-none truncate">
+              <CloudRain size={11} className="shrink-0 max-[380px]:hidden" />
+              <span className="text-[10px] font-semibold leading-none truncate max-sm:sr-only">
                 Nasshaftung
               </span>
             </div>
-            <span className="text-[10px] font-bold leading-tight max-w-full" style={{ color: wetMeta.color }}>
+            <span className="min-w-0 text-[10px] max-sm:text-[10.5px] max-[380px]:text-[10px] font-bold leading-tight max-w-full [overflow-wrap:anywhere]" style={{ color: wetMeta.color }}>
               {wetMeta.textDE}
             </span>
           </div>
         </div>
 
         {/* Price */}
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-4 max-sm:pt-2.5">
           <div className="product-price flex items-end justify-between gap-2">
             <div className="flex flex-col">
-              <span className="text-[12px] font-secondary text-[#6B6E76] leading-none mb-1">
+              <span className="text-[12px] font-secondary text-[#6B6E76] leading-none mb-1 max-sm:hidden">
                 Ab
               </span>
               <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-[22px] font-semibold font-primary text-[#16171A] leading-none tabular-nums">
+                <span className="sm:hidden text-[12px] font-secondary text-[#6B6E76]">ab</span>
+                <span className="text-[22px] max-sm:text-[20px] font-semibold font-primary text-[#16171A] leading-none tabular-nums">
                   {singlePrice
                     ? `${formatEuro(search_price, { suffix: false })} €`
                     : formatEuro(cheapest_offer)}
@@ -583,6 +598,11 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
                     {formatEuro(expensive_offer)}
                   </span>
                 )}
+                {savingsLabel ? (
+                  <span className="sm:hidden">
+                    <SavingsPercentBadge label={savingsLabel} tooltipPlacement="right" />
+                  </span>
+                ) : null}
               </div>
             </div>
             {offerCount > 0 && (
@@ -594,22 +614,22 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
           <PriceSparkline
             points={price_trend?.points}
             current={toMoneyNumber(cheapest_offer) ?? toMoneyNumber(search_price)}
-            className="mt-2"
+            className="mt-2 max-sm:mt-1.5"
           />
         </div>
 
-        <div className="button-box pt-3">
+        <div className="button-box pt-3 max-sm:pt-2.5 max-sm:flex max-sm:items-stretch max-sm:gap-2">
           <Link
             href={`/produkte/${slug}`}
-            className="w-full flex items-center justify-center gap-1.5 rounded-[10px] bg-primary-100 py-[11px] px-4 text-[14px] font-semibold font-secondary text-mono-0 cursor-pointer transition hover:opacity-90"
+            className="w-full max-sm:flex-1 max-sm:min-w-0 flex items-center justify-center gap-1.5 rounded-[10px] bg-primary-100 py-[11px] max-sm:py-2.5 px-4 max-sm:px-3 text-[14px] max-sm:text-[13px] max-sm:whitespace-nowrap font-semibold font-secondary text-mono-0 cursor-pointer transition hover:opacity-90"
           >
-            Alle Angebote{offerCount > 0 ? ` (${offerCount})` : ''} anzeigen
+            Alle Angebote{offerCount > 0 ? ` (${offerCount})` : ''}<span className="max-[380px]:hidden !text-mono-0"> anzeigen</span>
           </Link>
           {showCompareButton && (
             <button
               type="button"
               onClick={handleCompare}
-              className={`flex items-center gap-1.5 mt-2 text-[13px] font-medium font-secondary justify-center w-full cursor-pointer py-1.5 rounded-[8px] transition-colors hover:bg-[#F5F7FB] ${
+              className={`flex items-center gap-1.5 mt-2 max-sm:mt-0 max-sm:w-auto max-sm:shrink-0 max-sm:rounded-[10px] max-sm:border max-sm:border-[#DCE3FB] max-sm:px-3 max-[380px]:px-2.5 text-[13px] font-medium font-secondary justify-center w-full cursor-pointer py-1.5 rounded-[8px] transition-colors hover:bg-[#F5F7FB] ${
                 isAlreadyCompared ? 'text-[#2d8934]' : 'text-primary-100'
               }`}
             >
@@ -629,13 +649,13 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
       </div>
 
       {/* ---------- Cheapest offers ---------- */}
-      <div className="p-card-foot px-4 pb-4">
+      <div className="p-card-foot px-4 pb-4 max-sm:px-3 max-sm:pb-3">
         {Array.isArray(offers) && offers.length > 0 && (
-          <div className="mt-3 rounded-[12px] bg-[#F7F8FB] p-2.5">
-            <p className="font-secondary font-semibold !text-[12px] mb-1.5 text-left !text-[#6B6E76] leading-[140%]">
+          <div className="mt-3 max-sm:mt-2.5 rounded-[12px] bg-[#F7F8FB] p-2.5 max-sm:p-2">
+            <p className="font-secondary font-semibold !text-[12px] mb-1.5 max-sm:mb-1 text-left !text-[#6B6E76] leading-[140%]">
               Direkt zum günstigsten Angebot
             </p>
-            <ul className="competitor-product-lists flex flex-col gap-1">
+            <ul className="competitor-product-lists flex flex-col gap-1 max-sm:gap-0.5">
               {[...offers]
                 .sort(
                   (a, b) =>
@@ -672,7 +692,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
                           vendorPrice: toMoneyNumber(item.price) ?? undefined,
                         });
                       }}
-                      className="flex w-full items-center justify-between gap-3 px-2 py-1.5 font-secondary text-[13px] leading-[140%] text-primary-100 underline underline-offset-2 hover:bg-[#F5F8FF]"
+                      className="flex w-full items-center justify-between gap-3 px-2 py-1.5 max-sm:py-1 font-secondary text-[13px] leading-[140%] text-primary-100 underline underline-offset-2 hover:bg-[#F5F8FF]"
                     >
                       <span className="min-w-0 truncate text-left font-medium">{item.vendor}</span>
                       <span className="shrink-0 font-semibold tabular-nums">{formatEuro(item.price)}</span>

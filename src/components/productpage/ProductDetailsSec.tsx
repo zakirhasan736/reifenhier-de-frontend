@@ -33,6 +33,7 @@ import {
   Info,
   Leaf,
   Truck,
+  Wrench,
 } from 'lucide-react';
 import { EU_LABEL_TIPS, getFuelEfficiencyMeta, getWetGripMeta } from '@/utils/euLabelMapping';
 import { resolveEuLabelData } from '@/utils/euTyreLabel';
@@ -217,6 +218,7 @@ const parseMoneyEU = (val: MoneyLike): number => {
 };
 
 /** Deterministic DE money — never Intl (Node vs browser spaces break hydration #418). */
+import { offerDeliveryText } from '@/libs/offerDelivery';
 const formatEUR = (n: number) => formatEuro(n, { fallback: '' });
 
 /** Indexable size landing (/reifen/205-55-r16) when the size is plausible. */
@@ -1078,7 +1080,7 @@ const shareImage = !rawShareImage
                         {product.average_rating ? product.average_rating.toFixed(1).replace('.', ',') : null}
                       </span>
                       <span className="text-[#C0C4CC]">·</span>
-                      <span>{product.review_count || 0} Bewertungen</span>
+                      <span>{product.review_count || 0} {product.review_count === 1 ? 'Bewertung' : 'Bewertungen'}</span>
                     </p>
                   </div>
 
@@ -1193,6 +1195,12 @@ const shareImage = !rawShareImage
                             </span>
                           ) : null}
                         </VendorExitLink>
+                        {cheapPrice > 0 ? (
+                          <p className="mt-1.5 !text-[13px] text-[#404042]">
+                            <span className="font-semibold tabular-nums text-[#16171A]">4 Reifen: {formatEUR(cheapPrice * 4)}</span>
+                            {' '}· pro Stück inkl. MwSt.
+                          </p>
+                        ) : null}
                         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
                         {fromPriceLabel && (
                           <p className="!text-[13px] text-[#6B6E76]">
@@ -1221,6 +1229,9 @@ const shareImage = !rawShareImage
                       ) : (
                         <OfferVendorLogo vendor={cheapestOffer?.vendor} vendorLogo={cheapestOffer?.vendor_logo} className="h-[26px] w-auto max-w-[120px] object-contain" />
                       )}
+                      {cheapestOffer?.vendor ? (
+                        <span className="text-[13px] font-semibold text-[#16171A]">{cheapestOffer.vendor}</span>
+                      ) : null}
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E9ECF3] px-2.5 py-1 text-[12px] font-medium text-[#404042]">
                         <Truck size={13} />
                         {cheapestOffer?.delivery_cost === '0' || cheapestOffer?.delivery_cost === '0.00'
@@ -1230,7 +1241,7 @@ const shareImage = !rawShareImage
                             : 'Versandkostenfrei'}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E9ECF3] px-2.5 py-1 text-[12px] font-medium text-[#404042]">
-                        <Clock size={13} /> Verfügbarkeit: {product.delivery_time || '2–5 Werktage'}
+                        <Clock size={13} /> Lieferzeit: {offerDeliveryText(cheapestOffer) || offerDeliveryText(product) || 'beim Shop prüfen'}
                       </span>
                     </div>
 
@@ -1272,6 +1283,14 @@ const shareImage = !rawShareImage
                       </button>
                     </div>
 
+                    {/* Biggest open question for tyre buyers that the shop page often
+                        doesn't answer up front: who mounts the tyres? */}
+                    <p className="mt-3 flex items-start gap-2 rounded-[10px] bg-[#F5F8FF] px-3 py-2 !text-[12.5px] leading-snug text-[#404042]">
+                      <Wrench size={14} className="mt-[2px] shrink-0 text-primary-100" />
+                      <span>
+                        Montage ist nicht im Reifenpreis enthalten. Viele Shops liefern auf Wunsch direkt an eine Werkstatt – die Option finden Sie im Warenkorb des Shops.
+                      </span>
+                    </p>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       <PriceAlertToggle key={product._id} productId={product._id} productName={headingTitle} price={fromPriceLabel} />
                       {offerCount > 1 && (
@@ -1557,7 +1576,7 @@ const shareImage = !rawShareImage
                             <ul className="product-info-item col-span-2 md:col-span-3 flex flex-col gap-1.5 text-[13px] text-[#404042]">
                               <li className="flex items-center gap-2">
                                 <Truck size={15} className="shrink-0 text-[#6B6E76]" />
-                                Lieferung: {offer.delivery_time || ''}
+                                Lieferung: {offerDeliveryText(offer) || 'siehe Shop'}
                               </li>
                               <li className="flex items-center gap-2">
                                 <Check size={15} className="shrink-0 text-[#1F7A3A]" />
