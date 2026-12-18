@@ -98,3 +98,23 @@ export async function fetchLandingProducts(
     return { total: 0, products: [], minPrice: 0, maxPrice: 0 };
   }
 }
+
+/** "205/55 R16" → models in the vehicle database that use it (counts only). */
+export async function fetchSizePopularity(): Promise<Record<string, number>> {
+  try {
+    const res = await fetch(`${API}/api/fitment/size-popularity`, {
+      next: { revalidate: 21600 },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return {};
+    const j = (await res.json()) as { sizes?: { size: string; models: number }[] };
+    const out: Record<string, number> = {};
+    for (const row of j.sizes || []) {
+      const m = /^(\d{3})\/(\d{2}) R(\d{2})$/.exec(row.size || '');
+      if (m && row.models > 0) out[`${m[1]}-${m[2]}-r${m[3]}`] = row.models;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
