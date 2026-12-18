@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/libs/seo/site'
 import { brandPath, MIN_COMBO_PRODUCTS, MIN_LANDING_PRODUCTS, SEASONS, sizeBrandPath, sizePath } from '@/libs/seo/landing'
 import { fetchLandings } from '@/libs/seo/landingData'
+import { fetchWheelSlugs } from '@/libs/wheels'
 
 export const revalidate = 3600
 
@@ -58,6 +59,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
   ]
 
+  // Wheels: listing + every wheel page, only once wheels are live.
+  const wheelSlugs = await fetchWheelSlugs()
+  const wheels: MetadataRoute.Sitemap = wheelSlugs.length
+    ? [
+        { url: `${SITE_URL}/felgen`, changeFrequency: 'daily' as const, priority: 0.85 },
+        ...wheelSlugs.slice(0, 20000).map(w => ({
+          url: `${SITE_URL}/felgen/${w.slug}`,
+          ...(w.updatedAt ? { lastModified: new Date(w.updatedAt) } : {}),
+          changeFrequency: 'daily' as const,
+          priority: 0.6,
+        })),
+      ]
+    : []
+
   return [
     ...pages.map(({ path, changeFrequency, priority }) => ({
       url: `${SITE_URL}${path}`,
@@ -65,5 +80,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority,
     })),
     ...landing,
+    ...wheels,
   ]
 }
