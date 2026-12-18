@@ -157,6 +157,7 @@ export default async function ReifengroessenRechnerPage() {
 
         <div className="mt-10 flex flex-wrap gap-2">
           <Link href="/reifen" className="rounded-full border border-[#E1E5EE] px-4 py-2 text-[14px] hover:border-primary-100 hover:text-primary-100">Alle Reifengrößen</Link>
+          <Link href="/felgenrechner" className="rounded-full border border-[#E1E5EE] px-4 py-2 text-[14px] hover:border-primary-100 hover:text-primary-100">Felgenrechner (ET &amp; Felgenbreite)</Link>
           <Link href="/reifenpreisvergleich" className="rounded-full border border-[#E1E5EE] px-4 py-2 text-[14px] hover:border-primary-100 hover:text-primary-100">Reifenpreisvergleich</Link>
           <Link href="/winterreifen" className="rounded-full border border-[#E1E5EE] px-4 py-2 text-[14px] hover:border-primary-100 hover:text-primary-100">Winterreifen günstig</Link>
           <Link href="/sommerreifen" className="rounded-full border border-[#E1E5EE] px-4 py-2 text-[14px] hover:border-primary-100 hover:text-primary-100">Sommerreifen günstig</Link>
