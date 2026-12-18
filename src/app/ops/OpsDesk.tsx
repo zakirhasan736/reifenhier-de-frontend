@@ -6,18 +6,20 @@ import { AreaChart, HBars, type Point } from './charts';
 import AutoApiPanel, { type AutoApiData } from './AutoApiPanel';
 import ConversionPanel from './ConversionPanel';
 import ReviewsPanel from './ReviewsPanel';
+import CarPhotosPanel from './CarPhotosPanel';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.reifexa.de').replace(/\/$/, '');
 const TOKEN_KEY = 'rx_ops_token';
 
 type Preset = 'today' | 'yesterday' | 'last7' | 'last28' | 'custom';
-type Tab = 'overview' | 'transactions' | 'auto-api' | 'tracking' | 'reviews' | 'homepage' | 'jobs';
+type Tab = 'overview' | 'transactions' | 'auto-api' | 'tracking' | 'reviews' | 'car-photos' | 'homepage' | 'jobs';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'transactions', label: 'Transactions' },
   { id: 'auto-api', label: 'Auto-API' },
   { id: 'tracking', label: 'Tracking' },
   { id: 'reviews', label: 'Customer reviews' },
+  { id: 'car-photos', label: 'Autofotos' },
   { id: 'homepage', label: 'Homepage' },
   { id: 'jobs', label: 'Jobs' },
 ];
@@ -597,7 +599,7 @@ export default function OpsDesk() {
               </button>
             ))}
           </div>
-          {tab !== 'homepage' && tab !== 'jobs' && tab !== 'tracking' && tab !== 'reviews' ? (
+          {tab !== 'homepage' && tab !== 'jobs' && tab !== 'tracking' && tab !== 'reviews' && tab !== 'car-photos' ? (
             <RangeBar preset={preset} from={from} to={to} onPreset={setPreset} onFrom={setFrom} onTo={setTo} />
           ) : null}
         </div>
@@ -623,6 +625,7 @@ export default function OpsDesk() {
         {tab === 'auto-api' && <AutoApiPanel data={autoApi} />}
 
         {tab === 'reviews' && <ReviewsPanel api={API} token={token} />}
+        {tab === 'car-photos' && <CarPhotosPanel api={API} token={token} />}
 
         {tab === 'overview' && series && (
           <section className="mt-5">

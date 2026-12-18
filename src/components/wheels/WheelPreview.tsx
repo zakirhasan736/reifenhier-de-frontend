@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
+import PhotoCarScene from './PhotoCarScene';
+import { carPhotoById, findCarPhoto, loadCarPhotos, type CarPhoto } from '@/libs/carPhotos';
 
 /**
  * Live preview: the real wheel photo placed in both arches of a drawn
@@ -245,6 +247,31 @@ export default function WheelPreview({
   const [body, setBody] = useState<BodyType>(defaultBody || 'kompakt');
   const [paint, setPaint] = useState(PAINTS[4].hex);
   const [car, setCar] = useState(carLabel || '');
+  const [photoId, setPhotoId] = useState<string>('');
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const [photos, setPhotos] = useState<CarPhoto[]>([]);
+  const photo = photoFailed ? undefined : photos.find(p => p.id === photoId);
+
+  useEffect(() => {
+    let alive = true;
+    loadCarPhotos().then(list => {
+      if (!alive || !list.length) return;
+      setPhotos(list);
+      try {
+        const saved = JSON.parse(localStorage.getItem('rx_preview') || 'null');
+        const myCar = JSON.parse(localStorage.getItem('rx_my_car') || 'null');
+        // the visitor's own car wins; otherwise the photo they picked last time
+        const mine = carLabel ? findCarPhoto('', carLabel) : myCar ? findCarPhoto(myCar.make, myCar.model) : undefined;
+        if (mine) setPhotoId(mine.id);
+        else if (saved?.photo && carPhotoById(saved.photo)) setPhotoId(saved.photo);
+      } catch {
+        /* ignore */
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [carLabel]);
 
   useEffect(() => {
     try {
@@ -265,11 +292,11 @@ export default function WheelPreview({
 
   useEffect(() => {
     try {
-      localStorage.setItem('rx_preview', JSON.stringify({ body, paint }));
+      localStorage.setItem('rx_preview', JSON.stringify({ body, paint, photo: photoId }));
     } catch {
       /* ignore */
     }
-  }, [body, paint]);
+  }, [body, paint, photoId]);
 
   const scene = useMemo(
     () => <CarScene image={image} body={body} paint={paint} rimInch={rimInch} tyreOuterMm={tyreOuterMm} label={title ? `${title} am ${BODY_LABEL[body]}` : undefined} />,
@@ -279,14 +306,39 @@ export default function WheelPreview({
   return (
     <div className="min-w-0">
       <div className="relative overflow-hidden rounded-[18px] bg-[linear-gradient(180deg,#F7F8FB_0%,#E9ECF3_100%)] px-2 pb-2 pt-4">
-        {car ? (
+        {photo ? (
+          <PhotoCarScene photo={photo} image={image} rimInch={rimInch} label={title ? `${title} am ${photo.make} ${photo.model}` : undefined} onError={() => setPhotoFailed(true)} />
+        ) : null}
+        {!photo && car ? (
           <span className="absolute left-3 top-3 rounded-full bg-mono-0/90 px-2.5 py-1 text-[12px] font-semibold text-[#16171A] shadow-sm">
             {car} · {BODY_LABEL[body]}
           </span>
         ) : null}
-        {scene}
-        <span className="absolute bottom-2 right-3 text-[10.5px] text-[#6B6E76]">Symbolische Darstellung · {rimInch} Zoll</span>
+        {photo ? null : scene}
+        {photo ? null : <span className="absolute bottom-2 right-3 text-[10.5px] text-[#6B6E76]">Symbolische Darstellung · {rimInch} Zoll</span>}
       </div>
+      {photos.length ? (
+        <label className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-[#3A4050]">
+          <span className="shrink-0">Echtes Auto:</span>
+          <select
+            value={photo ? photo.id : ''}
+            onChange={e => {
+              setPhotoFailed(false);
+              setPhotoId(e.target.value);
+              const p = carPhotoById(e.target.value);
+              if (p) setBody(p.body);
+            }}
+            className="min-w-0 flex-1 rounded-[10px] border border-[#DADFE8] bg-mono-0 px-2.5 py-1.5 text-[13px] font-medium"
+          >
+            <option value="">Zeichnung (Karosserie wählen)</option>
+            {photos.map(p => (
+              <option key={p.id} value={p.id}>
+                {p.make} {p.model}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <div className={`mt-3 flex flex-col gap-2.5 ${compact ? '' : 'sm:flex-row sm:items-center sm:justify-between'}`}>
         <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]" role="radiogroup" aria-label="Karosserie">
           {(Object.keys(BODY_LABEL) as BodyType[]).map(b => (
@@ -294,18 +346,19 @@ export default function WheelPreview({
               key={b}
               type="button"
               role="radio"
-              aria-checked={body === b}
+              aria-checked={!photo && body === b}
               onClick={() => {
                 setBody(b);
                 setCar('');
+                setPhotoId('');
               }}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold ${body === b ? 'bg-[#16171A] text-mono-0' : 'bg-[#F2F4F8] text-[#3A4050]'}`}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold ${!photo && body === b ? 'bg-[#16171A] text-mono-0' : 'bg-[#F2F4F8] text-[#3A4050]'}`}
             >
               {BODY_LABEL[b]}
             </button>
           ))}
         </div>
-        <div className="flex gap-1.5" role="radiogroup" aria-label="Lackfarbe">
+        <div className={`flex gap-1.5 ${photo ? 'hidden' : ''}`} role="radiogroup" aria-label="Lackfarbe">
           {PAINTS.map(p => (
             <button
               key={p.hex}
