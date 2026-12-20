@@ -7,11 +7,11 @@ type Variant = 'products' | 'brands' | 'compact';
 
 const SLIDE_CLASS: Record<Variant, string> = {
   products:
-    'w-[calc((100%-10px)*0.75)] flex-[0_0_calc((100%-10px)*0.75)] md:w-[calc((100%-16px)/2)] md:flex-[0_0_calc((100%-16px)/2)] lg:w-[calc((100%-57px)/4)] lg:flex-[0_0_calc((100%-57px)/4)]',
+    'w-[calc((100%-10px)*0.85)] flex-[0_0_calc((100%-10px)*0.85)] md:w-[calc((100%-16px)/2)] md:flex-[0_0_calc((100%-16px)/2)] lg:w-[calc((100%-57px)/4)] lg:flex-[0_0_calc((100%-57px)/4)]',
   brands:
     'w-[calc((100%-16px)/3)] flex-[0_0_calc((100%-16px)/3)] md:w-[calc((100%-45px)/4)] md:flex-[0_0_calc((100%-45px)/4)] lg:w-[calc((100%-120px)/6)] lg:flex-[0_0_calc((100%-120px)/6)] xl:w-[calc((100%-168px)/8)] xl:flex-[0_0_calc((100%-168px)/8)] 2xl:w-[calc((100%-192px)/9)] 2xl:flex-[0_0_calc((100%-192px)/9)]',
   compact:
-    'w-[calc((100%-10px)*0.75)] flex-[0_0_calc((100%-10px)*0.75)] md:w-[calc((100%-16px)/2)] md:flex-[0_0_calc((100%-16px)/2)] lg:w-[calc((100%-57px)/4)] lg:flex-[0_0_calc((100%-57px)/4)]',
+    'w-[calc((100%-10px)*0.85)] flex-[0_0_calc((100%-10px)*0.85)] md:w-[calc((100%-16px)/2)] md:flex-[0_0_calc((100%-16px)/2)] lg:w-[calc((100%-57px)/4)] lg:flex-[0_0_calc((100%-57px)/4)]',
 };
 
 const GAP_CLASS: Record<Variant, string> = {
@@ -253,7 +253,7 @@ export default function SsrCarousel({
         // move the carousel, vertical swipes scroll the PAGE. The previous
         // `touch-pan-x` blocked vertical scrolling for any swipe that started
         // on a card, trapping mobile/tablet users on the slider sections.
-        className={`ssr-carousel-track flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-manipulation [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden ${GAP_CLASS[variant]}`}
+        className={`ssr-carousel-track relative flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-manipulation [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden ${GAP_CLASS[variant]}`}
       >
         {items.map((child, i) => (
           <div

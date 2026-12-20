@@ -123,9 +123,9 @@ export default async function PopularLinks() {
           })}
         </ul>
 
-        <div className="grid gap-5 md:gap-6">
+        <div className="grid grid-cols-1 gap-5 md:gap-6">
           {sizes.length ? (
-            <div className="rounded-[24px] bg-white p-4 shadow-[0_12px_40px_-28px_rgba(16,24,40,0.25)] ring-1 ring-[#E4E7F0] sm:p-6 md:p-7">
+            <div className="min-w-0 rounded-[24px] bg-white p-4 shadow-[0_12px_40px_-28px_rgba(16,24,40,0.25)] ring-1 ring-[#E4E7F0] sm:p-6 md:p-7">
               <h3 className="mb-4 flex items-center gap-3 text-[18px] font-bold !text-[#16171A] md:text-[20px]">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#EEF2FF]">
                   <Ruler size={20} color="#2F4FD8" />
@@ -141,7 +141,7 @@ export default async function PopularLinks() {
           ) : null}
 
           {brands.length ? (
-            <div className="rounded-[24px] bg-white p-4 shadow-[0_12px_40px_-28px_rgba(16,24,40,0.25)] ring-1 ring-[#E4E7F0] sm:p-6 md:p-7">
+            <div className="min-w-0 rounded-[24px] bg-white p-4 shadow-[0_12px_40px_-28px_rgba(16,24,40,0.25)] ring-1 ring-[#E4E7F0] sm:p-6 md:p-7">
               <h3 className="mb-4 flex items-center gap-3 text-[18px] font-bold !text-[#16171A] md:text-[20px]">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#EEF2FF]">
                   <Tag size={20} color="#2F4FD8" />

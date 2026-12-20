@@ -618,18 +618,18 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
           />
         </div>
 
-        <div className="button-box pt-3 max-sm:pt-2.5 max-sm:flex max-sm:items-stretch max-sm:gap-2">
+        <div className="button-box pt-3 max-sm:pt-2.5 flex flex-col gap-2">
           <Link
             href={`/produkte/${slug}`}
-            className="w-full max-sm:flex-1 max-sm:min-w-0 flex items-center justify-center gap-1.5 rounded-[10px] bg-primary-100 py-[11px] max-sm:py-2.5 px-4 max-sm:px-3 text-[14px] max-sm:text-[13px] max-sm:whitespace-nowrap font-semibold font-secondary text-mono-0 cursor-pointer transition hover:opacity-90"
+            className="w-full min-w-0 flex items-center justify-center gap-1.5 rounded-[10px] bg-primary-100 py-[11px] max-sm:py-2.5 px-4 max-sm:px-3 text-[14px] max-sm:text-[13px] whitespace-nowrap font-semibold font-secondary text-mono-0 cursor-pointer transition hover:opacity-90"
           >
-            Alle Angebote{offerCount > 0 ? ` (${offerCount})` : ''}<span className="max-[380px]:hidden !text-mono-0"> anzeigen</span>
+            Alle Angebote{offerCount > 0 ? ` (${offerCount})` : ''}<span className="!text-mono-0"> anzeigen</span>
           </Link>
           {showCompareButton && (
             <button
               type="button"
               onClick={handleCompare}
-              className={`flex items-center gap-1.5 mt-2 max-sm:mt-0 max-sm:w-auto max-sm:shrink-0 max-sm:rounded-[10px] max-sm:border max-sm:border-[#DCE3FB] max-sm:px-3 max-[380px]:px-2.5 text-[13px] font-medium font-secondary justify-center w-full cursor-pointer py-1.5 rounded-[8px] transition-colors hover:bg-[#F5F7FB] ${
+              className={`flex items-center gap-1.5 w-full whitespace-nowrap max-sm:rounded-[10px] max-sm:border max-sm:border-[#DCE3FB] max-sm:py-2 px-3 text-[13px] font-medium font-secondary justify-center cursor-pointer py-1.5 rounded-[8px] transition-colors hover:bg-[#F5F7FB] ${
                 isAlreadyCompared ? 'text-[#2d8934]' : 'text-primary-100'
               }`}
             >
