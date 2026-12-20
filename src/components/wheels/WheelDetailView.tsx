@@ -63,6 +63,8 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
   );
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const [sortBy, setSortBy] = useState<'price' | 'total'>('price');
+  // the first of this wheel's own photos that really loads — used on the car preview
+  const [shownPhoto, setShownPhoto] = useState<string | undefined>(undefined);
   const title = wheelTitle(wheel);
   const fullTitle = `${title} ${wheelSizeLabel(wheel)}${wheel.et !== undefined ? ` ET${mm(wheel.et)}` : ''} ${wheel.pcdLabel || ''}`.trim();
   const offers = useMemo(
@@ -144,6 +146,7 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
               sources={picked ? [picked, ...images] : images}
               alt={`${fullTitle} ${wheel.color || ''}`.trim()}
               eager
+              onResolved={src => !picked && setShownPhoto(src)}
               className="h-full max-h-[460px] w-auto max-w-full object-contain mix-blend-multiply"
             />
           </div>
@@ -338,7 +341,7 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
           </div>
           <p className="text-[13px] text-[#6B6E76]">Karosserie und Lackfarbe wählen</p>
         </div>
-        <WheelPreview image={wheel.image} rimInch={wheel.diameter} title={title} />
+        <WheelPreview image={shownPhoto || wheel.image} rimInch={wheel.diameter} title={title} />
       </section>
 
       {/* specs + guide */}
