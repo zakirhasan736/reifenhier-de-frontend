@@ -396,9 +396,15 @@ export function buildProductJsonLd(p: SeoProduct) {
     },
   ].filter(Boolean);
 
+  // Ratings on our product pages come from the shops' AWIN feeds (mostly
+  // reifen.com customer reviews), not from Reifexa visitors. Google's
+  // review-snippet rules don't allow marking up ratings collected on other
+  // sites, so they are shown on the page (with source) but NOT put into
+  // structured data. Set NEXT_PUBLIC_SCHEMA_FEED_RATINGS=1 only for ratings
+  // collected on reifexa.de itself.
   const reviewCount = Number(p.review_count || p.rating_count || 0);
   const rating = Number(p.average_rating || 0);
-  const hasRating = rating > 0 && reviewCount > 0;
+  const hasRating = process.env.NEXT_PUBLIC_SCHEMA_FEED_RATINGS === '1' && rating > 0 && reviewCount > 0;
 
   // Google requires offers, review or aggregateRating on a Product.
   // Without a price or rating the block would be an error — emit nothing.

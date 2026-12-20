@@ -1080,7 +1080,7 @@ const shareImage = !rawShareImage
                         {product.average_rating ? product.average_rating.toFixed(1).replace('.', ',') : null}
                       </span>
                       <span className="text-[#C0C4CC]">·</span>
-                      <span>{product.review_count || 0} {product.review_count === 1 ? 'Bewertung' : 'Bewertungen'}</span>
+                      <span>{product.review_count || 0} {product.review_count === 1 ? 'Bewertung' : 'Bewertungen'} bei Händlern</span>
                     </p>
                   </div>
 
