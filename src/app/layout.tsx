@@ -34,10 +34,16 @@ export const metadata: Metadata = {
   category: 'shopping',
   classification: 'Reifenpreisvergleich, Automotive, E-Commerce Affiliate',
   keywords: [...SITE_KEYWORDS],
+  // /favicon.ico (16–48 px, what Bing, Safari and Firefox ask for) comes from
+  // src/app/favicon.ico; Google's favicon needs a square multiple of 48 px.
   icons: {
-    icon: '/images/favicon.png',
-    apple: '/images/favicon.png',
-    shortcut: '/images/favicon.png',
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+    shortcut: '/favicon.ico',
   },
   manifest: '/site.webmanifest',
   alternates: {
@@ -137,6 +143,9 @@ export default function RootLayout({
   return (
     <html lang="de" className={poppins.className}>
       <head>
+        {/* Browser search integration (Firefox, Chrome, Edge, Safari): "Reifexa" as a search engine */}
+        <link rel="search" type="application/opensearchdescription+xml" title="Reifexa" href="/opensearch.xml" />
+        <link rel="alternate" type="application/rss+xml" title="Reifexa.de – News &amp; Testberichte" href="/artikel/feed.xml" />
         {/*
           Guard against "Failed to execute 'removeChild' on 'Node'" crashes.
           Browser translation (Chrome/Google Translate, very common for a German
@@ -271,6 +280,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                   name: 'Reifexa.de',
                   inLanguage: 'de-DE',
                   publisher: { '@id': 'https://www.reifexa.de/#org' },
+                  // Site search: Bing, AI assistants and Google's AI features read this
+                  potentialAction: {
+                    '@type': 'SearchAction',
+                    target: { '@type': 'EntryPoint', urlTemplate: 'https://www.reifexa.de/produkte?q={search_term_string}' },
+                    'query-input': 'required name=search_term_string',
+                  },
                 },
               ],
             }} />

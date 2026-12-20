@@ -6,7 +6,7 @@ import {
   fetchProductSitemapMeta,
 } from '@/libs/seo/site'
 
-type SitemapSlug = { slug?: string; updatedAt?: string | null }
+type SitemapSlug = { slug?: string; updatedAt?: string | null; image?: string | null }
 
 type SitemapSlugsResponse = {
   products?: SitemapSlug[]
@@ -55,6 +55,8 @@ export default async function sitemap(props: {
       ...(p.updatedAt ? { lastModified: new Date(p.updatedAt) } : {}),
       changeFrequency: 'weekly' as const,
       priority: 0.6,
+      // <image:image> for Google Images (product photo from the shop feed)
+      ...(p.image && /^https:\/\//.test(p.image) ? { images: [p.image.replace(/&/g, '&amp;')] } : {}),
     }))
   } catch (err) {
     console.error(`Product sitemap chunk ${id} error:`, err)

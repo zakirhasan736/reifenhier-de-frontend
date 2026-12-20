@@ -20,6 +20,7 @@ export const SOCIAL_PROFILES = [
   'https://www.facebook.com/reifexa.de',
   'https://www.instagram.com/reifexa.de',
   'https://www.tiktok.com/@reifexa',
+  'https://www.youtube.com/@ReifexaDE',
 ] as const
 
 export const CORE_KEYWORDS = [

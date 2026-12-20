@@ -40,6 +40,8 @@ export async function GET() {
       { length: blogChunks },
       (_, i) => `${SITE_URL}/sitemap-blogs/sitemap/${i}.xml`
     ),
+    `${SITE_URL}/video-sitemap.xml`,
+    `${SITE_URL}/news-sitemap.xml`,
   ]
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
