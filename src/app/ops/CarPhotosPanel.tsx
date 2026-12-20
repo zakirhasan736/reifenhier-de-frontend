@@ -27,7 +27,6 @@ type Candidate = {
 type Pt = { x: number; y: number };
 type Saved = ApiCarPhoto & { updatedAt?: string };
 
-const SAMPLE_RIM = '/images/wheel-placeholder.svg';
 const POPULAR = ['VW Golf', 'VW Polo', 'VW Tiguan', 'VW Passat', 'BMW 3er', 'Audi A4', 'Mercedes-Benz C-Klasse', 'Skoda Octavia', 'Opel Corsa', 'Ford Focus', 'Seat Leon', 'Tesla Model 3'];
 
 export default function CarPhotosPanel({ api, token }: { api: string; token: string }) {
@@ -46,6 +45,14 @@ export default function CarPhotosPanel({ api, token }: { api: string; token: str
   const [body, setBody] = useState<BodyType>('kompakt');
   const [saved, setSaved] = useState<Saved[]>([]);
   const [done, setDone] = useState('');
+  // preview with a real wheel photo from the catalogue (never a drawn rim)
+  const [sampleRim, setSampleRim] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    fetch(`${api}/api/wheels?limit=1&sort=offers`)
+      .then(r => r.json())
+      .then(j => setSampleRim(j?.wheels?.[0]?.image))
+      .catch(() => {});
+  }, [api]);
 
   const call = useCallback(
     async (path: string, init?: RequestInit) => {
@@ -281,8 +288,8 @@ export default function CarPhotosPanel({ api, token }: { api: string; token: str
             </label>
             {draft ? (
               <div>
-                <p className="mb-1 font-semibold">Preview (sample rim, 18″)</p>
-                <PhotoCarScene photo={fromApi(draft)} image={SAMPLE_RIM} rimInch={18} />
+                <p className="mb-1 font-semibold">Preview (wheel from the catalogue, 18″)</p>
+                <PhotoCarScene photo={fromApi(draft)} image={sampleRim} rimInch={18} />
               </div>
             ) : null}
             <button type="button" disabled={!draft || busy === 'save'} onClick={save} className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#16A34A] px-4 py-2.5 font-semibold !text-white disabled:opacity-50 [&_*]:!text-white">
@@ -300,7 +307,7 @@ export default function CarPhotosPanel({ api, token }: { api: string; token: str
           <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {saved.map(p => (
               <li key={p.key} className="rounded-[12px] border border-[#E4E8F0] p-2">
-                <PhotoCarScene photo={fromApi(p)} image={SAMPLE_RIM} rimInch={p.rimInch || 17} />
+                <PhotoCarScene photo={fromApi(p)} image={sampleRim} rimInch={p.rimInch || 17} />
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <b className="truncate text-sm">
                     {p.make} {p.model}

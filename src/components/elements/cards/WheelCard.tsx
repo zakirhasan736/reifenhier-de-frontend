@@ -1,8 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { Check, CircleDot, Eye } from 'lucide-react';
-import OptimizedImage from '../OptimizedImage';
+import { Check, Eye } from 'lucide-react';
+import WheelImage from '@/components/wheels/WheelImage';
+import PriceSparkline from '@/components/elements/PriceSparkline';
+import SavingsPercentBadge from '@/components/elements/SavingsPercentBadge';
+import { formatSavingsPercent } from '@/libs/savings';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import { buildVendorExitUrl, onVendorExitClick } from '@/libs/analytics/vendorExit';
 import { useVisitorUuid } from '@/utils/uuidContext';
@@ -18,8 +21,8 @@ export default function WheelCard({ wheel, from = 'wheel-card', onPreview }: { w
   const uuid = useVisitorUuid();
   const href = wheelPath(wheel);
   const title = wheelTitle(wheel);
-  const save =
-    wheel.maxPrice && wheel.maxPrice > wheel.minPrice ? Math.round(((wheel.maxPrice - wheel.minPrice) / wheel.maxPrice) * 100) : 0;
+  // same rule and badge as the tyre cards
+  const savingsLabel = wheel.offerCount > 1 ? formatSavingsPercent(wheel.minPrice, wheel.maxPrice) : null;
   const specs = [
     { k: 'Größe', v: `${wheelSizeLabel(wheel)}″` },
     wheel.et !== undefined ? { k: 'ET', v: mm(wheel.et) } : null,
@@ -36,19 +39,11 @@ export default function WheelCard({ wheel, from = 'wheel-card', onPreview }: { w
             className="relative flex h-[170px] w-full items-center justify-center overflow-hidden rounded-[12px] bg-[radial-gradient(circle_at_50%_45%,#FFFFFF_0%,#EEF1F6_75%)] max-sm:h-[112px]"
             aria-label={title}
           >
-            {wheel.image ? (
-              <OptimizedImage
-                src={wheel.image}
-                alt={`${title} ${wheelSizeLabel(wheel)} ${wheel.color || ''}`.trim()}
-                width={160}
-                height={160}
-                sizes="(max-width: 640px) 104px, 180px"
-                fallback="/images/wheel-placeholder.svg"
-                className="h-[150px] w-auto object-contain mix-blend-multiply max-sm:h-[92px] max-sm:max-w-[96px]"
-              />
-            ) : (
-              <CircleDot size={72} className="text-[#C5CCDA]" />
-            )}
+            <WheelImage
+              sources={[wheel.image, ...(wheel.images || [])]}
+              alt={`${title} ${wheelSizeLabel(wheel)} ${wheel.color || ''}`.trim()}
+              className="h-[150px] w-auto max-w-full object-contain mix-blend-multiply max-sm:h-[92px] max-sm:max-w-[96px]"
+            />
           </Link>
           <span className="absolute left-4 top-4 rounded-full bg-mono-0/95 px-2 py-0.5 text-[11px] font-semibold text-[#3A4050] shadow-sm max-sm:left-1 max-sm:top-1 max-sm:text-[10px]">
             {TYPE_LABEL[wheel.type] || 'Felge'}
@@ -63,8 +58,10 @@ export default function WheelCard({ wheel, from = 'wheel-card', onPreview }: { w
               <Eye size={12} /> <span className="max-sm:hidden">Am Auto ansehen</span>
             </button>
           ) : null}
-          {save >= 5 ? (
-            <span className="absolute bottom-4 right-4 rounded-[6px] bg-[#E6F6EC] px-1.5 py-0.5 text-[11px] font-bold text-[#067647] max-sm:hidden">−{save} %</span>
+          {savingsLabel ? (
+            <span className="absolute bottom-4 right-4 max-sm:hidden">
+              <SavingsPercentBadge label={savingsLabel} tooltipPlacement="left" />
+            </span>
           ) : null}
         </div>
 
@@ -100,14 +97,29 @@ export default function WheelCard({ wheel, from = 'wheel-card', onPreview }: { w
       </div>
 
       <div className="flex flex-1 flex-col px-4 max-sm:px-3">
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-          <div>
-            <span className="block text-[12px] leading-none text-[#6B6E76]">ab · pro Felge</span>
-            <span className="text-[22px] font-semibold leading-tight tabular-nums text-[#16171A] max-sm:text-[20px]">{formatEuro(wheel.minPrice)}</span>
+        <div className="mt-auto pt-3">
+          <div className="product-price flex items-end justify-between gap-2">
+            <div className="flex flex-col">
+              <span className="mb-1 font-secondary text-[12px] leading-none text-[#6B6E76]">Ab · pro Felge</span>
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="font-primary text-[22px] font-semibold leading-none tabular-nums text-[#16171A] max-sm:text-[20px]">{formatEuro(wheel.minPrice)}</span>
+                {wheel.maxPrice && wheel.maxPrice > wheel.minPrice ? (
+                  <span style={{ textDecoration: 'line-through' }} className="font-secondary text-[14px] tabular-nums text-[#9AA0A8]">
+                    {formatEuro(wheel.maxPrice)}
+                  </span>
+                ) : null}
+                {savingsLabel ? (
+                  <span className="sm:hidden">
+                    <SavingsPercentBadge label={savingsLabel} tooltipPlacement="right" />
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-[#EEF2FF] px-2 py-1 font-secondary text-[11px] font-semibold text-primary-100">
+              {wheel.offerCount} {wheel.offerCount === 1 ? 'Angebot' : 'Angebote'}
+            </span>
           </div>
-          <span className="mb-1 rounded-full bg-[#F2F4F8] px-2 py-0.5 text-[12px] font-semibold text-[#3A4050]">
-            {wheel.offerCount} {wheel.offerCount === 1 ? 'Angebot' : 'Angebote'}
-          </span>
+          <PriceSparkline points={wheel.price_trend?.points} current={wheel.minPrice} className="mt-2 max-sm:mt-1.5" />
         </div>
         <Link
           href={href}
