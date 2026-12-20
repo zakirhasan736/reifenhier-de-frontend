@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { SITE_VIDEOS, videoPath } from '@/libs/seo/videos'
 import { SITE_URL } from '@/libs/seo/site'
 import { brandPath, MIN_COMBO_PRODUCTS, MIN_LANDING_PRODUCTS, SEASONS, sizeBrandPath, sizePath } from '@/libs/seo/landing'
 import { fetchLandings } from '@/libs/seo/landingData'
@@ -22,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/felgenrechner', changeFrequency: 'monthly', priority: 0.75 },
     { path: '/marken', changeFrequency: 'weekly', priority: 0.7 },
     { path: '/artikel', changeFrequency: 'daily', priority: 0.8 },
+    { path: '/videos', changeFrequency: 'monthly', priority: 0.6 },
+    ...SITE_VIDEOS.map(v => ({ path: videoPath(v), changeFrequency: 'monthly' as const, priority: 0.5 })),
     { path: '/impressum-datenschutz', changeFrequency: 'monthly', priority: 0.3 },
     { path: '/AGB', changeFrequency: 'monthly', priority: 0.3 },
     { path: '/auto-api', changeFrequency: 'weekly', priority: 0.6 },

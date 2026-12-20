@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/" xmlns:moz="http://www.mozilla.org/2006/browser/search/">
+  <ShortName>Reifexa</ShortName>
+  <Description>Reifen auf Reifexa.de suchen und Preise vergleichen</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Language>de-DE</Language>
+  <Image width="16" height="16" type="image/x-icon">https://www.reifexa.de/favicon.ico</Image>
+  <Image width="192" height="192" type="image/png">https://www.reifexa.de/icon-192.png</Image>
+  <Url type="text/html" method="get" template="https://www.reifexa.de/produkte?q={searchTerms}" />
+  <moz:SearchForm>https://www.reifexa.de/produkte</moz:SearchForm>
+</OpenSearchDescription>

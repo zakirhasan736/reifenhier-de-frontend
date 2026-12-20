@@ -111,6 +111,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       `${SITE_URL}/sitemap.xml`,
       ...productSitemaps,
       `${SITE_URL}/sitemap-blogs/sitemap/0.xml`,
+      `${SITE_URL}/video-sitemap.xml`,
+      `${SITE_URL}/news-sitemap.xml`,
     ],
     host: SITE_URL,
   }
