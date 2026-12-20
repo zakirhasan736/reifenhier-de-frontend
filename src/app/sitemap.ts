@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/marken', changeFrequency: 'weekly', priority: 0.7 },
     { path: '/artikel', changeFrequency: 'daily', priority: 0.8 },
     { path: '/videos', changeFrequency: 'monthly', priority: 0.6 },
+    { path: '/ki-assistent', changeFrequency: 'monthly', priority: 0.5 },
     ...SITE_VIDEOS.map(v => ({ path: videoPath(v), changeFrequency: 'monthly' as const, priority: 0.5 })),
     { path: '/impressum-datenschutz', changeFrequency: 'monthly', priority: 0.3 },
     { path: '/AGB', changeFrequency: 'monthly', priority: 0.3 },

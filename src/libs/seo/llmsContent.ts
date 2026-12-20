@@ -46,6 +46,7 @@ export async function buildLlms(full: boolean): Promise<string> {
   L.push(`- [Felgen & Kompletträder](${SITE_URL}/felgen) · [Felgenrechner](${SITE_URL}/felgenrechner) · [Reifengrößenrechner](${SITE_URL}/reifengroessen-rechner)`);
   L.push(`- [So funktioniert der Preisvergleich](${SITE_URL}/reifenpreisvergleich) · [Videos](${SITE_URL}/videos) · [Ratgeber](${SITE_URL}/artikel)`);
   L.push(`- Site search: ${SITE_URL}/produkte?q={Suchbegriff}`);
+  L.push('- MCP connector (live prices as tools for Claude, ChatGPT, Cursor …): https://api.reifexa.de/mcp — Streamable HTTP, no auth, read-only. Setup: ' + `${SITE_URL}/ki-assistent`);
   L.push('');
   L.push(`## Popular tyre sizes (current lowest price, ${today})`);
   for (const s of sizes.slice(0, full ? 120 : 25)) L.push(`- [${sizeLabel(s)}](${SITE_URL}${sizePath(s)}): ${s.count} Reifen${s.minPrice ? ` ab ${euro(s.minPrice)}` : ''}`);
