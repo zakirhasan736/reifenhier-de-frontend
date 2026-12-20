@@ -1,4 +1,5 @@
 import VehicleFitment from '@/components/searchlight/VehicleFitment';
+import SizeComparison, { type SizeFacts } from '@/components/productpage/SizeComparison';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ProductSinglepage from '@/components/productpage/ProductDetailsSec';
@@ -147,6 +148,7 @@ interface ProductDetailsResponse {
     cheapest_offer?: string | number;
     product_name?: string;
   }>;
+  sizeFacts?: SizeFacts | null;
 }
 
 // ---- Fetch a single product for metadata/LD ----
@@ -191,7 +193,7 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { product, relatedProducts, indexVariants } = await fetchProductData(slug);
+  const { product, relatedProducts, indexVariants, sizeFacts } = await fetchProductData(slug);
   if (!product) {
     notFound();
   }
@@ -217,6 +219,12 @@ export default async function ProductPage({
           title={[product.brand_name, product.product_name, product.dimensions].filter(Boolean).join(' ')}
           summary={buildProductDescription(product)}
           fromPrice={lowPrice}
+        />
+        <SizeComparison
+          facts={sizeFacts}
+          name={[product.brand_name, modelName(product)].filter(Boolean).join(' ')}
+          size={product.width && product.height && product.diameter ? `${product.width}/${product.height} R${product.diameter}` : undefined}
+          price={lowPrice}
         />
         <VehicleFitment size={product.width && product.height && product.diameter ? `${product.width}/${product.height} R${product.diameter}` : undefined} />
         <PriceHistoryChart
