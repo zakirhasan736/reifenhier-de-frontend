@@ -95,7 +95,15 @@ type Tracking = {
   samples?: TrackingSample[];
 };
 type TodayTx = { transactionId: string; merchantName?: string; saleAmount?: number; commission?: number; status?: string; transactionDate?: string | null };
+type WheelMoney = { sales: number; amount: number; profit: number };
+type WheelStats = {
+  catalog: number;
+  clicks: { today: number; yesterday: number; last7: number; last28: number; total: number };
+  sales: { today: WheelMoney; last7: WheelMoney; last28: WheelMoney; total: WheelMoney };
+  recent: { transactionId: string; wheel: string; slug: string; merchantName: string; saleAmount: number; commission: number; status: string; transactionDate: string | null }[];
+};
 type Overview = {
+  wheels?: WheelStats | null;
   products: number;
   sales: { total: number; amount: number; profit: number };
   today?: Totals & { transactions?: TodayTx[] };
@@ -661,6 +669,8 @@ export default function OpsDesk() {
               </Card>
             </div>
 
+            {overview?.wheels ? <WheelsStrip w={overview.wheels} /> : null}
+
             <div className="mt-4 grid gap-4 lg:grid-cols-3">
               <Card title="Commission by vendor">
                 <HBars rows={series.vendors.map((v) => ({ label: v.vendor, value: v.commission, hint: `${num(v.sales)} · ${eur(v.commission)}` }))} />
@@ -865,6 +875,53 @@ export default function OpsDesk() {
         )}
       </div>
     </main>
+  );
+}
+
+/** Wheels (Felgen) on their own, so wheel clicks and sales are visible next to tyres. */
+function WheelsStrip({ w }: { w: WheelStats }) {
+  const cols: [string, number, WheelMoney][] = [
+    ['Today', w.clicks.today, w.sales.today],
+    ['Last 7 days', w.clicks.last7, w.sales.last7],
+    ['Last 28 days', w.clicks.last28, w.sales.last28],
+    ['All time', w.clicks.total, w.sales.total],
+  ];
+  return (
+    <section className="mt-4 rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#3A64F6]">Felgen</p>
+          <h2 className="text-lg font-semibold">Wheels: clicks and sales</h2>
+        </div>
+        <p className="text-xs text-[#6B7080]">{num(w.catalog)} wheels in the catalog · fixed periods, not the range above</p>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        {cols.map(([label, clicks, m]) => (
+          <div key={label} className="rounded-2xl bg-[#F6F8FC] px-3 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7080]">{label}</p>
+            <p className="mt-1 text-sm"><b className="text-lg">{num(clicks)}</b> clicks</p>
+            <p className="text-sm"><b>{num(m.sales)}</b> sales · {eur(m.amount)}</p>
+            <p className="text-sm text-[#1F7A3A]">{eur(m.profit)} commission</p>
+            {clicks ? <p className="text-[11px] text-[#6B7080]">{((m.sales / clicks) * 100).toFixed(1).replace('.', ',')} % of clicks bought</p> : null}
+          </div>
+        ))}
+      </div>
+      {w.recent.length ? (
+        <ul className="mt-3 divide-y divide-[#EEF0F4] text-sm">
+          {w.recent.map((r) => (
+            <li key={r.transactionId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="text-[#6B7080]">{when(r.transactionDate)}</span>
+              <a href={r.slug ? `/felgen/${r.slug}` : undefined} className="min-w-0 flex-1 truncate font-medium hover:underline">{r.wheel || 'Wheel'}</a>
+              <span>{r.merchantName}</span>
+              <span className="tabular-nums">{eur(r.saleAmount)} · <b className="text-[#1F7A3A]">{eur(r.commission)}</b></span>
+              <span className="rounded-full bg-[#F2F4F8] px-2 py-0.5 text-xs">{r.status}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-[#6B7080]">No wheel sales yet. Sales appear here as soon as AWIN reports one that came from a wheel click.</p>
+      )}
+    </section>
   );
 }
 

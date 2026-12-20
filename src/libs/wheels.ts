@@ -33,15 +33,17 @@ export type WheelCardData = {
   tyreSize?: string;
   certificate?: string;
   image?: string;
+  images?: string[];
   minPrice: number;
   maxPrice?: number;
   offerCount: number;
   inStock?: boolean;
   offers: WheelOffer[];
+  /** lowest price per day: [[YYYY-MM-DD, price]] */
+  price_trend?: { points?: [string, number][] } | null;
 };
 
 export type WheelDetail = WheelCardData & {
-  images?: string[];
   description?: string;
   loadKg?: number;
   bolts?: number;

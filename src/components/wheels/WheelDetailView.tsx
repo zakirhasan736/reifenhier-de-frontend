@@ -1,25 +1,86 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BadgeCheck, Calculator, Check, ShieldCheck, Truck } from 'lucide-react';
-import OptimizedImage from '@/components/elements/OptimizedImage';
+import { MdAddShoppingCart } from 'react-icons/md';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import WheelCard from '@/components/elements/cards/WheelCard';
+import SavingsPercentBadge from '@/components/elements/SavingsPercentBadge';
+import PriceSparkline from '@/components/elements/PriceSparkline';
+import StickyOfferBar from '@/components/productpage/StickyOfferBar';
+import { OfferVendorLogo, paymentDisplayName, resolveOfferPaymentIcons } from '@/components/offers/offerShared';
 import WheelPreview from './WheelPreview';
+import WheelImage from './WheelImage';
+import WheelPriceChart from './WheelPriceChart';
 import { buildVendorExitUrl, onVendorExitClick } from '@/libs/analytics/vendorExit';
 import { useVisitorUuid } from '@/utils/uuidContext';
-import { formatEuro } from '@/libs/money';
+import { formatEuro, toMoneyNumber } from '@/libs/money';
+import { formatSavingsPercent } from '@/libs/savings';
 import { offerDeliveryText } from '@/libs/offerDelivery';
-import { TYPE_LABEL, mm, wheelPath, wheelSizeLabel, wheelTitle, type WheelCardData, type WheelDetail } from '@/libs/wheels';
+import { TYPE_LABEL, mm, wheelPath, wheelSizeLabel, wheelTitle, type WheelCardData, type WheelDetail, type WheelOffer } from '@/libs/wheels';
+import { wheelFaq } from './wheelFaq';
+
+const shipping = (o: WheelOffer) => toMoneyNumber(o.delivery_cost) || 0;
+
+/** Thumbnail that removes itself when its picture fails or is AWIN's tiny "no image". */
+function Thumb({ src, active, onPick }: { src: string; active: boolean; onPick: () => void }) {
+  const [bad, setBad] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const img = ref.current;
+    if (img?.complete && (img.naturalWidth === 0 || (img.naturalWidth <= 80 && img.naturalHeight <= 80))) setBad(true);
+  }, []);
+  if (bad) return null;
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className={`h-16 w-16 shrink-0 overflow-hidden rounded-[10px] border bg-mono-0 p-1 ${active ? 'border-primary-100' : 'border-[#E9ECF3]'}`}
+      aria-label="Bild anzeigen"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={ref}
+        src={src}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        className="h-full w-full object-contain"
+        onError={() => setBad(true)}
+        onLoad={e => e.currentTarget.naturalWidth <= 80 && e.currentTarget.naturalHeight <= 80 && setBad(true)}
+      />
+    </button>
+  );
+}
 
 export default function WheelDetailView({ wheel, variants, similar }: { wheel: WheelDetail; variants: WheelCardData[]; similar: WheelCardData[] }) {
   const uuid = useVisitorUuid();
-  const images = [wheel.image, ...(wheel.images || [])].filter((v, i, a): v is string => Boolean(v) && a.indexOf(v) === i).slice(0, 6);
-  const [img, setImg] = useState(images[0]);
+  const images = useMemo(
+    () => [wheel.image, ...(wheel.images || [])].filter((v, i, a): v is string => Boolean(v) && a.indexOf(v) === i).slice(0, 8),
+    [wheel.image, wheel.images]
+  );
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const [sortBy, setSortBy] = useState<'price' | 'total'>('price');
   const title = wheelTitle(wheel);
-  const best = wheel.offers[0];
-  const set4 = wheel.minPrice * 4;
+  const fullTitle = `${title} ${wheelSizeLabel(wheel)}${wheel.et !== undefined ? ` ET${mm(wheel.et)}` : ''} ${wheel.pcdLabel || ''}`.trim();
+  const offers = useMemo(
+    () =>
+      wheel.offers
+        .filter(o => o.price > 0)
+        .slice()
+        .sort((a, b) => {
+          const stock = Number(a.in_stock === false) - Number(b.in_stock === false);
+          if (stock) return stock;
+          return sortBy === 'total' ? a.price + shipping(a) - (b.price + shipping(b)) : a.price - b.price;
+        }),
+    [wheel.offers, sortBy]
+  );
+  const best = [...wheel.offers].sort((a, b) => a.price - b.price)[0];
+  const maxPrice = wheel.maxPrice || Math.max(...wheel.offers.map(o => o.price));
+  const savingsLabel = wheel.offerCount > 1 ? formatSavingsPercent(wheel.minPrice, maxPrice) : null;
+  const faq = wheelFaq(wheel);
 
   const specs: [string, string][] = [
     ['Art', TYPE_LABEL[wheel.type]],
@@ -36,7 +97,7 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
     ['EAN', wheel.ean || ''],
   ];
 
-  const exit = (o: (typeof wheel.offers)[number], from: string) => ({
+  const exit = (o: WheelOffer, from: string, instruction = 'Felge zum Angebot') => ({
     href: buildVendorExitUrl({
       token: o.affiliate_product_cloak_url || '',
       productId: wheel._id,
@@ -45,7 +106,7 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
       vendor: o.vendor,
       vendorId: o.vendor_id,
       brand: wheel.brand,
-      instruction: 'Felge zum Angebot',
+      instruction,
     }),
     onExit: () =>
       onVendorExitClick({
@@ -55,10 +116,22 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
         vendor: o.vendor,
         vendorId: o.vendor_id,
         source: from,
-        instruction: 'Felge zum Angebot',
+        instruction,
         vendorPrice: o.price,
       }),
   });
+
+  const payIcons = (o: WheelOffer) =>
+    resolveOfferPaymentIcons(o.vendor, o.payment_icons).map((icon: string, i: number) => {
+      const display = paymentDisplayName(icon, i);
+      return (
+        <li key={`${display}-${i}`} className="payment-method-item h-7">
+          <span className="tooltip tooltip-top" data-tip={display}>
+            <Image src={icon} alt={display} width={45} height={48} loading="lazy" className="h-7 w-auto rounded-[5px] border border-[#EEF0F4] bg-white object-contain" />
+          </span>
+        </li>
+      );
+    });
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
@@ -66,28 +139,18 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
         {/* gallery */}
         <div className="min-w-0">
           <div className="flex aspect-square items-center justify-center rounded-[22px] bg-[radial-gradient(circle_at_50%_45%,#FFFFFF_0%,#EEF1F6_75%)] p-6">
-            <OptimizedImage
-              src={img || '/images/wheel-placeholder.svg'}
-              fallback="/images/wheel-placeholder.svg"
-              alt={`${title} ${wheelSizeLabel(wheel)} ${wheel.color || ''}`}
-              width={520}
-              height={520}
-              priority
-              sizes="(max-width: 1024px) 90vw, 520px"
-              className="h-full max-h-[460px] w-auto object-contain mix-blend-multiply"
+            <WheelImage
+              key={picked || 'auto'}
+              sources={picked ? [picked, ...images] : images}
+              alt={`${fullTitle} ${wheel.color || ''}`.trim()}
+              eager
+              className="h-full max-h-[460px] w-auto max-w-full object-contain mix-blend-multiply"
             />
           </div>
           {images.length > 1 ? (
             <div className="mt-3 flex gap-2 overflow-x-auto">
               {images.map(src => (
-                <button
-                  key={src}
-                  type="button"
-                  onClick={() => setImg(src)}
-                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-[10px] border bg-mono-0 p-1 ${img === src ? 'border-primary-100' : 'border-[#E9ECF3]'}`}
-                >
-                  <OptimizedImage src={src} alt="" width={60} height={60} className="h-full w-full object-contain" fallback="/images/wheel-placeholder.svg" />
-                </button>
+                <Thumb key={src} src={src} active={picked === src} onPick={() => setPicked(src)} />
               ))}
             </div>
           ) : null}
@@ -95,13 +158,10 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
 
         {/* buy box */}
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold uppercase tracking-wide text-[#6B6E76]">
+          <p className="font-secondary text-[13px] font-semibold uppercase tracking-wide text-[#6B6E76]">
             {wheel.brand} · {TYPE_LABEL[wheel.type]}
           </p>
-          <h1 className="mt-1 text-[26px] font-semibold leading-tight text-[#16171A] md:text-[32px]">
-            {title} {wheelSizeLabel(wheel)}
-            {wheel.et !== undefined ? ` ET${mm(wheel.et)}` : ''} {wheel.pcdLabel}
-          </h1>
+          <h1 className="mt-1 font-primary text-[26px] font-semibold leading-tight text-[#16171A] md:text-[32px]">{fullTitle}</h1>
           {wheel.color ? <p className="mt-1 text-[15px] text-[#404042]">{wheel.color}</p> : null}
 
           <ul className="mt-4 flex flex-wrap gap-1.5">
@@ -120,32 +180,154 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
               ))}
           </ul>
 
-          <div className="mt-5 rounded-[18px] border border-[#E9ECF3] bg-mono-0 p-4">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-[#067647]">Bester Preis</p>
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              <span className="text-[32px] font-semibold tabular-nums text-[#16171A]">{formatEuro(wheel.minPrice)}</span>
-              <span className="text-[14px] text-[#404042]">pro Felge · bei {best?.vendor}</span>
-            </p>
+          <div className="mt-5 rounded-[18px] border border-[#E9ECF3] bg-[#F7F8FB] p-4 md:p-5">
+            <p className="font-secondary text-[12px] font-semibold uppercase tracking-wide text-[#404042]">Bester Preis</p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="font-primary text-[32px] font-semibold tabular-nums text-[#16171A]">{formatEuro(wheel.minPrice)}</span>
+              {maxPrice > wheel.minPrice ? (
+                <span style={{ textDecoration: 'line-through' }} className="text-[16px] tabular-nums text-[#9AA0A8]">
+                  {formatEuro(maxPrice)}
+                </span>
+              ) : null}
+              {savingsLabel ? <SavingsPercentBadge label={savingsLabel} tooltipPlacement="right" /> : null}
+            </div>
             <p className="text-[14px] text-[#404042]">
-              Satz (4 Felgen): <b className="tabular-nums text-[#16171A]">{formatEuro(set4)}</b>
+              <b className="tabular-nums text-[#16171A]">4 Felgen: {formatEuro(wheel.minPrice * 4)}</b> · pro Felge inkl. MwSt.
             </p>
+            <p className="mt-0.5 text-[13px] text-[#6B6E76]">
+              Angebote ab {formatEuro(wheel.minPrice)} bei {wheel.offerCount} {wheel.offerCount === 1 ? 'Händler' : 'Händlern'}
+            </p>
+            <PriceSparkline points={wheel.price_trend?.points} current={wheel.minPrice} className="mt-2" />
+
             {best ? (
-              <VendorExitLink
-                {...exit(best, 'felge-detail-cta')}
-                hand
-                className="mt-4 flex w-full items-center justify-center rounded-[12px] bg-primary-100 py-3.5 pl-5 pr-12 text-[16px] font-semibold !text-mono-0"
-              >
-                <span className="truncate">Zum Angebot <span className="max-sm:hidden">bei {best.vendor}</span></span>
-              </VendorExitLink>
+              <>
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E4E7F0] pt-4 text-[14px] text-[#404042]">
+                  bei
+                  {best.vendor_logo && best.vendor_logo !== '0' ? (
+                    <OfferVendorLogo vendor={best.vendor} vendorLogo={best.vendor_logo} className="h-[32px] w-auto max-w-[120px] rounded-lg border border-[#E4E5EA] bg-white object-contain p-1" />
+                  ) : null}
+                  <b className="text-[#16171A]">{best.vendor}</b>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#E4E5EA] bg-white px-2 py-0.5 text-[12px]">
+                    <Truck size={13} /> {shipping(best) ? `Versand ${formatEuro(shipping(best))}` : 'Versandkostenfrei'}
+                  </span>
+                </div>
+                <VendorExitLink
+                  {...exit(best, 'felge-detail-cta')}
+                  hand
+                  id="wheel-main-cta"
+                  className="primary-button-state mt-3 flex w-full items-center justify-center gap-1.5 rounded-[12px] bg-primary-100 py-3.5 pl-5 pr-12 text-[16px] font-semibold !text-mono-0"
+                >
+                  <span className="truncate">Zum Angebot <span className="max-sm:hidden">bei {best.vendor}</span></span>
+                </VendorExitLink>
+                <ul className="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Zahlungsmethoden">
+                  {payIcons(best)}
+                </ul>
+              </>
             ) : null}
             <ul className="mt-3 grid gap-1.5 text-[13px] text-[#404042] sm:grid-cols-2">
               <li className="flex items-center gap-1.5"><Truck size={15} className="text-primary-100" /> {offerDeliveryText(best) || 'Lieferzeit beim Shop'}</li>
               <li className="flex items-center gap-1.5"><BadgeCheck size={15} className="text-primary-100" /> {wheel.offerCount} {wheel.offerCount === 1 ? 'Shop' : 'Shops'} im Vergleich</li>
               <li className="flex items-center gap-1.5 sm:col-span-2"><ShieldCheck size={15} className="text-primary-100" /> Vor dem Kauf Freigabe (ABE/Gutachten) für Ihr Auto prüfen</li>
             </ul>
+            <a href="#angebote" className="mt-3 inline-block text-[14px] font-semibold !text-primary-100 hover:underline">
+              Alle {wheel.offerCount} Angebote vergleichen ↓
+            </a>
           </div>
         </div>
       </div>
+
+      {/* offers — same cards as the tyre product page */}
+      <section id="angebote" className="scroll-mt-24 rounded-[22px] bg-[#F6F8FC] p-4 md:p-6">
+        <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 className="font-primary text-[24px] font-semibold leading-[120%] text-[#16171A] md:text-[30px]">Bestes Angebot</h2>
+            <p className="!text-[14px] text-[#6B6E76] md:!text-[16px]">
+              {wheel.offerCount} {wheel.offerCount === 1 ? 'Angebot' : 'Angebote'} für {fullTitle} – Preise pro Felge inkl. MwSt.
+            </p>
+          </div>
+          <label className="flex min-w-0 items-center gap-2 text-[14px] text-[#404042]">
+            Sortieren
+            <select
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value as 'price' | 'total')}
+              className="rounded-[10px] border border-[#DADFE8] bg-white px-3 py-2 text-[14px]"
+            >
+              <option value="price">Preis aufsteigend</option>
+              <option value="total">Preis inkl. Versand</option>
+            </select>
+          </label>
+        </div>
+        <div className="flex flex-col gap-3">
+          {offers.map((o, index) => {
+            const del = shipping(o);
+            const free = !del;
+            const outOfStock = o.in_stock === false;
+            const isBest = index === 0 && !outOfStock && sortBy === 'price';
+            const ex = exit(o, 'felge-detail-liste');
+            const sav = formatSavingsPercent(o.price, maxPrice);
+            return (
+              <div
+                key={`${o.vendor_id || o.vendor}-${index}`}
+                className={`offer-product-card-item relative rounded-[16px] border bg-white p-4 transition-shadow hover:shadow-[0_12px_28px_-18px_rgba(16,24,40,0.35)] md:p-5 ${
+                  isBest ? 'border-primary-100 shadow-[0_0_0_1px_var(--primary-color)]' : 'border-[#E9ECF3]'
+                } ${outOfStock ? 'opacity-70' : ''}`}
+              >
+                {isBest ? (
+                  <span className="absolute -top-2.5 left-4 rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold !text-white">Bester Preis</span>
+                ) : null}
+                <div className="grid grid-cols-2 items-center gap-x-4 gap-y-3 md:grid-cols-12 [&>*]:min-w-0">
+                  <div className="col-span-1 md:col-span-2">
+                    <VendorExitLink {...ex} className="inline-flex items-center">
+                      <OfferVendorLogo vendor={o.vendor} vendorLogo={o.vendor_logo} className="h-[32px] w-[110px] object-contain object-left md:h-[36px] md:w-[130px]" />
+                    </VendorExitLink>
+                    {outOfStock ? <span className="mt-1 block text-[11px] font-semibold text-[#B42318]">Nicht auf Lager</span> : null}
+                  </div>
+                  <div className="col-span-1 text-right md:col-span-3 md:text-left">
+                    <div className="flex flex-wrap items-center justify-end gap-2 md:justify-start">
+                      <VendorExitLink {...ex} className="text-[22px] font-semibold tabular-nums text-[#16171A] hover:underline md:text-[24px]">
+                        {formatEuro(o.price)}
+                      </VendorExitLink>
+                      {sav ? <SavingsPercentBadge label={sav} tooltipPlacement="right" /> : null}
+                    </div>
+                    <p className="mt-0.5 !text-[12px] !tracking-normal text-[#6B6E76]">
+                      {free ? 'Versandkostenfrei' : `${formatEuro(o.price)} + ${formatEuro(del)} = ${formatEuro(o.price + del)} (inkl. Versand)`}
+                    </p>
+                  </div>
+                  <ul className="col-span-2 flex flex-col gap-1.5 text-[13px] text-[#404042] md:col-span-3">
+                    <li className="flex items-center gap-2"><Truck size={15} className="shrink-0 text-[#6B6E76]" /> Lieferung: {offerDeliveryText(o) || 'siehe Shop'}</li>
+                    <li className="flex items-center gap-2"><Check size={15} className="shrink-0 text-[#1F7A3A]" /> {free ? 'Versandkostenfrei' : `Versandkosten: ${formatEuro(del)}`}</li>
+                  </ul>
+                  <div className="col-span-2 md:col-span-2">
+                    <span className="sr-only">Zahlungsmethoden:</span>
+                    <VendorExitLink {...ex} className="block max-w-full">
+                      <ul className="flex flex-wrap items-center gap-1.5" aria-label="Zahlungsmethoden">{payIcons(o)}</ul>
+                    </VendorExitLink>
+                  </div>
+                  <div className="col-span-2 flex flex-col items-stretch gap-1 md:col-span-2 md:items-center">
+                    <VendorExitLink
+                      {...ex}
+                      hand
+                      className="primary-button-state inline-flex h-12 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-primary-100 px-4 pr-9 text-[14px] font-semibold !text-white md:h-10"
+                    >
+                      <MdAddShoppingCart className="text-[18px]" /> Zum Angebot
+                    </VendorExitLink>
+                    <VendorExitLink {...ex} className="inline-flex min-h-12 items-center justify-center px-3 py-1 text-[14px] font-medium !text-primary-100 hover:underline md:min-h-0 md:text-[13px]">
+                      Shop Informationen
+                    </VendorExitLink>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-[12px] text-[#6B6E76]">Preise und Verfügbarkeit laut Händler-Produktdaten, täglich aktualisiert; beim Shop können sie abweichen. Reifexa erhält bei einem Kauf eine Provision – der Preis für Sie bleibt gleich.</p>
+      </section>
+
+      {/* price history */}
+      <section id="preisverlauf" className="rounded-[22px] border border-[#E9ECF3] bg-mono-0 p-4 md:p-6">
+        <h2 className="mb-3 font-primary text-[22px] font-semibold text-[#16171A]">Preisentwicklung {title}</h2>
+        <WheelPriceChart points={wheel.price_trend?.points} current={wheel.minPrice} />
+      </section>
 
       {/* live preview */}
       <section className="rounded-[22px] border border-[#E9ECF3] bg-mono-0 p-4 md:p-6">
@@ -159,41 +341,10 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
         <WheelPreview image={wheel.image} rimInch={wheel.diameter} title={title} />
       </section>
 
-      {/* offers */}
-      <section>
-        <h2 className="mb-3 text-[22px] font-semibold text-[#16171A]">Alle Angebote ({wheel.offers.length})</h2>
-        <ul className="flex flex-col gap-2">
-          {wheel.offers.map((o, i) => (
-            <li key={o.vendor_id || o.vendor} className="flex flex-wrap items-center gap-3 rounded-[16px] border border-[#E9ECF3] bg-mono-0 p-3 md:p-4">
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-[15px] font-semibold text-[#16171A]">
-                  {o.vendor}
-                  {i === 0 ? <span className="rounded-full bg-[#E6F6EC] px-2 py-0.5 text-[11px] font-bold text-[#067647]">Bester Preis</span> : null}
-                </p>
-                <p className="text-[13px] text-[#404042]">
-                  {o.in_stock !== false ? (
-                    <span className="inline-flex items-center gap-1 text-[#067647]"><Check size={13} /> lieferbar</span>
-                  ) : (
-                    <span className="text-[#B42318]">nicht lieferbar</span>
-                  )}
-                  {offerDeliveryText(o) ? ` · ${offerDeliveryText(o)}` : ''}
-                  {o.delivery_cost === '0' || o.delivery_cost === '0.00' ? ' · versandkostenfrei' : ''}
-                </p>
-              </div>
-              <span className="text-[20px] font-semibold tabular-nums text-[#16171A]">{formatEuro(o.price)}</span>
-              <VendorExitLink {...exit(o, 'felge-detail-liste')} className="w-full rounded-[12px] bg-primary-100 px-5 py-2.5 text-center text-[14px] font-semibold !text-mono-0 sm:w-auto">
-                Zum Angebot
-              </VendorExitLink>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-[12px] text-[#6B6E76]">Preise pro Felge inkl. MwSt., Stand der Partner-Produktdaten. Preise und Verfügbarkeit können beim Shop abweichen.</p>
-      </section>
-
-      {/* specs */}
+      {/* specs + guide */}
       <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <div className="rounded-[18px] border border-[#E9ECF3] bg-mono-0 p-4 md:p-5">
-          <h2 className="mb-2 text-[20px] font-semibold text-[#16171A]">Technische Daten</h2>
+          <h2 className="mb-2 text-[20px] font-semibold text-[#16171A]">Produktinformation</h2>
           <dl className="divide-y divide-[#F0F1F5] text-[14.5px]">
             {specs.filter(([, v]) => v).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 py-2">
@@ -211,12 +362,36 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
               <span className="block text-[13.5px] text-[#404042]">Abstand zu Kotflügel und Federbein mit {wheelSizeLabel(wheel)} ET{wheel.et ?? '?'} prüfen.</span>
             </span>
           </Link>
+          <div className="rounded-[18px] border border-[#E9ECF3] bg-mono-0 p-4 text-[14.5px] leading-[165%] text-[#404042]">
+            <h2 className="mb-1.5 text-[17px] font-semibold text-[#16171A]">Was die Angaben bedeuten</h2>
+            <p>
+              <b>{wheelSizeLabel(wheel)}</b>: {mm(wheel.width)} Zoll Maulweite, {wheel.diameter} Zoll Durchmesser.
+              {wheel.et !== undefined ? <> <b>ET{mm(wheel.et)}</b>: die Felgenmitte liegt {mm(wheel.et)} mm von der Anlagefläche entfernt – je größer die ET, desto weiter innen sitzt das Rad.</> : null}
+              {wheel.pcdLabel ? <> <b>LK {wheel.pcdLabel}</b>: {wheel.pcdLabel.split('x')[0]} Radschrauben auf einem Kreis von {wheel.pcdLabel.split('x')[1]} mm – muss exakt zum Auto passen.</> : null}
+              {wheel.centerBore ? <> <b>ML {mm(wheel.centerBore)}</b>: Mittenloch; ist es größer als die Radnabe, braucht es Zentrierringe.</> : null}
+            </p>
+          </div>
           {wheel.description ? (
             <div className="rounded-[18px] border border-[#E9ECF3] bg-mono-0 p-4 text-[14.5px] leading-[165%] text-[#404042]">
               <h2 className="mb-1.5 text-[17px] font-semibold text-[#16171A]">Beschreibung</h2>
               <p className="line-clamp-[10] whitespace-pre-line">{wheel.description}</p>
             </div>
           ) : null}
+        </div>
+      </section>
+
+      {/* FAQ (also as FAQPage JSON-LD on the page) */}
+      <section className="rounded-[22px] border border-[#E9ECF3] bg-mono-0 p-4 md:p-6">
+        <h2 className="mb-3 text-[22px] font-semibold text-[#16171A]">Häufige Fragen zu {title}</h2>
+        <div className="flex flex-col divide-y divide-[#F0F1F5]">
+          {faq.map(f => (
+            <details key={f.q} className="group py-3">
+              <summary className="cursor-pointer list-none text-[15.5px] font-semibold text-[#16171A] marker:hidden">
+                {f.q}
+              </summary>
+              <p className="mt-2 text-[14.5px] leading-[165%] text-[#404042]">{f.a}</p>
+            </details>
+          ))}
         </div>
       </section>
 
@@ -245,6 +420,17 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {best ? (
+        <StickyOfferBar
+          watchId="wheel-main-cta"
+          title={fullTitle}
+          price={formatEuro(wheel.minPrice)}
+          vendor={best.vendor}
+          offerCount={wheel.offerCount}
+          {...exit(best, 'felge-detail-sticky-bar')}
+        />
       ) : null}
     </div>
   );

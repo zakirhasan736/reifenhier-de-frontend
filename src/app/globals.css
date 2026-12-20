@@ -2836,3 +2836,14 @@ html.rx-ck-open, html.rx-ck-open body { overflow: hidden; }
     line-height: 1.25;
   }
 }
+
+/* Hover tooltips (daisyUI ::before/::after: payment icons, savings badges)
+   sit invisibly beside their element even when not hovered; on phones the right-hand ones stuck out past the
+   screen and made product and wheel pages scroll sideways. Phones have no
+   hover anyway — the icon's alt text and the shop page name the method. */
+@media (max-width: 767px) {
+  .tooltip::before,
+  .tooltip::after {
+    display: none !important;
+  }
+}

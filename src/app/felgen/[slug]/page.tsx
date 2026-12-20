@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
+import { wheelFaq } from '@/components/wheels/wheelFaq';
 import WheelDetailView from '@/components/wheels/WheelDetailView';
 import { SITE_URL } from '@/libs/seo/site';
 import { fetchWheel, mm, wheelSizeLabel, wheelTitle } from '@/libs/wheels';
@@ -51,7 +52,15 @@ export default async function WheelPage({ params }: Props) {
           '@type': 'Product',
           name: `${wheelTitle(w)} ${wheelSizeLabel(w)}`,
           brand: { '@type': 'Brand', name: w.brand },
-          image: w.image ? [w.image] : undefined,
+          image: [w.image, ...(w.images || [])].filter(Boolean).slice(0, 4),
+          description: `${wheelTitle(w)} ${wheelSizeLabel(w)}${w.et !== undefined ? ` ET${w.et}` : ''}${w.pcdLabel ? ` LK ${w.pcdLabel}` : ''}${w.color ? `, ${w.color}` : ''} – Preisvergleich bei ${w.offerCount} Händlern ab ${w.minPrice.toFixed(2).replace('.', ',')} € pro Felge.`,
+          sku: w.ean || w.slug,
+          additionalProperty: [
+            { '@type': 'PropertyValue', name: 'Felgengröße', value: `${wheelSizeLabel(w)} Zoll` },
+            w.et !== undefined ? { '@type': 'PropertyValue', name: 'Einpresstiefe (ET)', value: w.et, unitCode: 'MMT' } : null,
+            w.pcdLabel ? { '@type': 'PropertyValue', name: 'Lochkreis', value: w.pcdLabel } : null,
+            w.centerBore ? { '@type': 'PropertyValue', name: 'Mittenloch', value: w.centerBore, unitCode: 'MMT' } : null,
+          ].filter(Boolean),
           gtin13: w.ean && w.ean.length === 13 ? w.ean : undefined,
           color: w.color || undefined,
           category: 'Felgen',
@@ -64,6 +73,14 @@ export default async function WheelPage({ params }: Props) {
             offerCount: w.offerCount,
             availability: w.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           },
+        }}
+      />
+      <JsonLd
+        id="ld-wheel-faq"
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: wheelFaq(w).map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
         }}
       />
       <JsonLd
