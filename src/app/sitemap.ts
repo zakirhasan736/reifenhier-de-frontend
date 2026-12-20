@@ -50,8 +50,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
     // size × brand ("Michelin 195/65 R15") – the long-tail queries that already bring impressions
     ...brandSizes
-      .filter(b => b.count >= MIN_COMBO_PRODUCTS)
-      .slice(0, 2000)
+      // Only combos with a real choice of tyres go in the sitemap: in Search
+      // Console most of the 2,000 combos sat in "Discovered – not indexed".
+      // Smaller combos stay live and linked from their size and brand pages.
+      .filter(b => b.count >= Math.max(MIN_COMBO_PRODUCTS, Number(process.env.SITEMAP_MIN_COMBO_PRODUCTS) || 6))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, Number(process.env.SITEMAP_MAX_COMBOS) || 1000)
       .map(b => ({
         url: `${SITE_URL}${sizeBrandPath(b, b.brand)}`,
         changeFrequency: 'daily' as const,
