@@ -6,6 +6,9 @@ import {
   fetchProductSitemapMeta,
 } from '@/libs/seo/site'
 
+const imageUrl = (img?: string | null) =>
+  !img ? null : img.startsWith('/') ? `${SITE_URL}${img}` : /^https:\/\//.test(img) ? img : null;
+
 type SitemapSlug = { slug?: string; updatedAt?: string | null; image?: string | null }
 
 type SitemapSlugsResponse = {
@@ -56,7 +59,8 @@ export default async function sitemap(props: {
       changeFrequency: 'weekly' as const,
       priority: 0.6,
       // <image:image> for Google Images (product photo from the shop feed)
-      ...(p.image && /^https:\/\//.test(p.image) ? { images: [p.image.replace(/&/g, '&amp;')] } : {}),
+      // Product photos are mostly our own copies (/images/product-image/…) → absolute URL.
+      ...(imageUrl(p.image) ? { images: [imageUrl(p.image)!.replace(/&/g, '&amp;')] } : {}),
     }))
   } catch (err) {
     console.error(`Product sitemap chunk ${id} error:`, err)

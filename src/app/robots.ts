@@ -91,9 +91,16 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       { userAgent: 'ChatGPT-User', ...publicAllow },
       { userAgent: 'OAI-SearchBot', ...publicAllow },
       { userAgent: 'ClaudeBot', ...publicAllow },
+      { userAgent: 'Claude-User', ...publicAllow }, // Claude fetching a page for a user
+      { userAgent: 'Claude-SearchBot', ...publicAllow }, // Claude search index
       { userAgent: 'Claude-Web', ...publicAllow },
       { userAgent: 'anthropic-ai', ...publicAllow },
       { userAgent: 'PerplexityBot', ...publicAllow },
+      { userAgent: 'Perplexity-User', ...publicAllow },
+      { userAgent: 'DuckAssistBot', ...publicAllow }, // DuckDuckGo AI answers
+      { userAgent: 'MistralAI-User', ...publicAllow }, // Le Chat
+      { userAgent: 'meta-externalfetcher', ...publicAllow }, // Meta AI fetching for a user
+      { userAgent: 'Google-CloudVertexBot', ...publicAllow },
       { userAgent: 'YouBot', ...publicAllow },
       { userAgent: 'Amazonbot', ...publicAllow },
       { userAgent: 'CCBot', ...publicAllow },
