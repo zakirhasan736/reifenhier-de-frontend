@@ -361,6 +361,13 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
   const singlePrice =
     toMoneyNumber(cheapest_offer) === toMoneyNumber(expensive_offer);
 
+  // name the tyre in the image alt (it is also the link text of the image link)
+  const imageAlt = [
+    brand_name && !String(product_name || '').toLowerCase().startsWith(String(brand_name).toLowerCase()) ? brand_name : '',
+    product_name,
+    dimensions && !String(product_name || '').includes(dimensions) ? dimensions : '',
+  ].filter(Boolean).join(' ').trim() || 'Reifen';
+
   return (
     <div className="product-card-item product-card-v2 group bg-mono-0 border border-[#E9ECF3] rounded-[16px] transition-all ease-out flex h-full w-full flex-col duration-300 hover:border-[#C9D6FC] hover:-translate-y-0.5">
       {/* Phones (< 640px): image left, key facts right — same information,
@@ -369,24 +376,27 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
       {/* ---------- Image stage ---------- */}
       <div className="p-card-header p-2.5 relative max-sm:p-0 max-sm:w-[104px] max-sm:shrink-0">
         <div className="card-header-image relative w-full h-[170px] max-sm:h-[112px] bg-[#F5F7FB] flex items-center justify-center rounded-[12px] overflow-hidden">
+          {/* The image sits inside the link so the link has a text equivalent
+              (the image alt). An empty overlay link with only aria-label is
+              reported by crawlers/SEO tools as a link without anchor text. */}
           <Link
             href={`/produkte/${slug}`}
             prefetch
-            aria-label={`${brand_name} ${product_name} ansehen`}
-            className="absolute inset-0 z-10"
-          />
-          <OptimizedImage
-            className="w-auto h-[150px] max-sm:h-[92px] max-sm:max-w-[96px] object-contain transition-transform duration-300 group-hover:scale-[1.04] pointer-events-none"
-            width={320}
-            height={159}
-            src={mainImage}
-            alt=""
-            fetchPriority={isPriority ? 'high' : 'auto'}
-            priority={isPriority}
-            sizes="(max-width: 640px) 104px, (max-width: 1024px) 30vw, 22vw"
-            fallbacks={imageFallbacks}
-            fallback="/images/realistic-complete-set-car-wheels-2.png"
-          />
+            className="absolute inset-0 z-10 flex items-center justify-center"
+          >
+            <OptimizedImage
+              className="w-auto h-[150px] max-sm:h-[92px] max-sm:max-w-[96px] object-contain transition-transform duration-300 group-hover:scale-[1.04] pointer-events-none"
+              width={320}
+              height={159}
+              src={mainImage}
+              alt={imageAlt}
+              fetchPriority={isPriority ? 'high' : 'auto'}
+              priority={isPriority}
+              sizes="(max-width: 640px) 104px, (max-width: 1024px) 30vw, 22vw"
+              fallbacks={imageFallbacks}
+              fallback="/images/realistic-complete-set-car-wheels-2.png"
+            />
+          </Link>
 
           <div className="status-area absolute top-2 left-2 right-2 max-sm:top-1 max-sm:right-1 max-sm:left-auto z-50 flex items-start justify-between pointer-events-none">
             <p className="review-rating max-sm:hidden pointer-events-auto inline-flex items-center gap-1 rounded-full bg-mono-0/95 px-2 py-1 text-[12px] font-medium font-secondary leading-none text-[#16171A] shadow-[0_1px_3px_rgba(16,24,40,0.08)]">

@@ -376,8 +376,8 @@ export default function Header() {
               <ul className="flex items-center gap-4">
                 {socials.map(item => (
                   <li key={item.href}>
-                    <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} className="block h-8 w-8">
-                      <Image src={item.src} alt="" width={32} height={32} />
+                    <a href={item.href} target="_blank" rel="noopener noreferrer" className="block h-8 w-8">
+                      <Image src={item.src} alt={item.label} width={32} height={32} />
                     </a>
                   </li>
                 ))}

@@ -161,10 +161,9 @@ const handleSubmit = async (e: React.FormEvent) => {
                           href={href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={label}
                           className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.08] ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15"
                         >
-                          <Image src={img} alt="" width={22} height={22} />
+                          <Image src={img} alt={label} width={22} height={22} />
                         </a>
                       </li>
                     ))}
