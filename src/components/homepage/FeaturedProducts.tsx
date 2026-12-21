@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { cardProps } from '@/libs/cardProps';
 import ProductCard from '@/components/elements/cards/ProductCard';
 import SsrCarousel from '@/components/elements/SsrCarousel';
 import type { Product } from '@/types/product';
@@ -30,7 +31,7 @@ const FeaturedProducts: React.FC<{
         <div className="featured-product-list-area product-slides-area">
           <SsrCarousel variant="products" autoplayMs={3900} ariaLabel={title}>
             {(products ?? []).map((product, index) => (
-              <ProductCard key={product._id || index} {...product} />
+              <ProductCard key={product._id || index} {...cardProps(product as unknown as Record<string, unknown>) as unknown as typeof product} />
             ))}
           </SsrCarousel>
         </div>

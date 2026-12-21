@@ -1,4 +1,5 @@
 import ProductCard from '@/components/elements/cards/ProductCard';
+import { cardProps } from '@/libs/cardProps';
 import SsrCarousel from '@/components/elements/SsrCarousel';
 import CompareSuggestionsSync from '@/components/productpage/CompareSuggestionsSync';
 import type { Product } from '@/types/product';
@@ -15,7 +16,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
 }) => {
   return (
     <section id="aehnliche-produkte" className="featured-product scroll-mt-28 lg:py-[70px] py-[50px]">
-      <CompareSuggestionsSync products={relatedProductData} />
+      <CompareSuggestionsSync products={relatedProductData.map(p => cardProps(p as unknown as Record<string, unknown>) as unknown as typeof p)} />
       <div className="custom-container">
         <div className="featured-product-content flex justify-between items-end mb-9">
           <div className="featured-product-left-content w-full">
@@ -58,7 +59,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
               {relatedProductData.map((product, index) => (
                 <ProductCard
                   key={product._id || index}
-                  {...product}
+                  {...(cardProps(product as unknown as Record<string, unknown>) as unknown as typeof product)}
                   showCompareButton={true}
                 />
               ))}
