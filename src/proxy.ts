@@ -30,17 +30,27 @@ function requestHost(req: NextRequest): string {
  * often the bare reifexa.de — and may not follow redirects, so these answer
  * 200 on both hosts instead of 308-ing to www.
  */
+/**
+ * HSTS: browsers always use https for reifexa.de and all subdomains for a
+ * year, also on the bare-host redirect (that response must carry it too).
+ * All subdomains in use (www, api, wp) serve https.
+ */
+const HSTS = 'max-age=31536000; includeSubDomains';
+const withHsts = (res: NextResponse) => {
+  res.headers.set('Strict-Transport-Security', HSTS);
+  return res;
+};
+
 const VERIFICATION_FILE = /^\/(openai-business-profile-[a-f0-9]+|google[a-z0-9]+)\.html$/i;
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
-  if (VERIFICATION_FILE.test(pathname)) return NextResponse.next();
+  if (VERIFICATION_FILE.test(pathname)) return withHsts(NextResponse.next());
 
   if (BARE_HOST !== CANONICAL.host && requestHost(req) === BARE_HOST) {
-    return NextResponse.redirect(
-      `${CANONICAL.protocol}//${CANONICAL.host}${pathname}${search}`,
-      308
+    return withHsts(
+      NextResponse.redirect(`${CANONICAL.protocol}//${CANONICAL.host}${pathname}${search}`, 308)
     );
   }
 
@@ -50,11 +60,11 @@ export function proxy(req: NextRequest) {
       const url = req.nextUrl.clone();
       url.pathname = lower;
       url.search = search;
-      return NextResponse.redirect(url, 308);
+      return withHsts(NextResponse.redirect(url, 308));
     }
   }
 
-  return NextResponse.next();
+  return withHsts(NextResponse.next());
 }
 
 export const config = {
