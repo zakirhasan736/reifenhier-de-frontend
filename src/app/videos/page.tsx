@@ -6,7 +6,8 @@ import { SITE_URL } from '@/libs/seo/site';
 import { SITE_VIDEOS, durationLabel, videoPath, videoThumb } from '@/libs/seo/videos';
 
 export const metadata: Metadata = {
-  title: 'Videos: Reifen vergleichen und günstig kaufen – so geht’s | Reifexa',
+  // absolute: the layout template would add a second brand ("| Reifexa | Reifexa.de")
+  title: { absolute: 'Videos: Reifen vergleichen und günstig kaufen | Reifexa' },
   description:
     'Kurze Videos zum Reifenkauf: Preise bei allen Händlern vergleichen, Reifen nebeneinanderstellen, EU-Reifenlabel verstehen und den passenden Reifen in wenigen Klicks finden.',
   alternates: { canonical: `${SITE_URL}/videos` },

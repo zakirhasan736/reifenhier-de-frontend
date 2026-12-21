@@ -37,3 +37,18 @@ export function fitTitle(main: string, suffix = ' | Reifexa', max = TITLE_MAX): 
   if (head && head.length <= TITLE_HARD_MAX) return head;
   return cutWords(t, max);
 }
+
+const norm = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * Like fitTitle, but never returns exactly the page's H1 (SEO audits flag
+ * "duplicate H1 and title"). Long headlines get the brand suffix within the
+ * 70-character limit, shortening the headline at a word boundary if needed.
+ */
+export function titleDistinctFromH1(main: string, h1: string = main, suffix = ' | Reifexa'): string {
+  const t = fitTitle(main, suffix);
+  if (norm(t) !== norm(h1)) return t;
+  const clean = String(main).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  if ((clean + suffix).length <= TITLE_HARD_MAX) return clean + suffix;
+  return cutWords(clean, TITLE_HARD_MAX - suffix.length) + suffix;
+}
