@@ -5,6 +5,7 @@ import LiteYouTube from '@/components/video/LiteYouTube';
 import JsonLd from '@/components/seo/JsonLd';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import { SITE_URL, breadcrumbJsonLd } from '@/libs/seo/site';
+import { titleDistinctFromH1 } from '@/libs/seo/title';
 import { SITE_VIDEOS, durationLabel, videoJsonLd, videoPath, videoThumb } from '@/libs/seo/videos';
 
 export function generateStaticParams() {
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!v) return { robots: { index: false } };
   const url = `${SITE_URL}${videoPath(v)}`;
   return {
-    title: { absolute: `${v.title} | Reifexa Video` },
+    title: { absolute: titleDistinctFromH1(v.title) },
     description: v.description.slice(0, 158),
     alternates: { canonical: url },
     openGraph: {

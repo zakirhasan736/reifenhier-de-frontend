@@ -14,7 +14,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const data = await fetchWheel(slug);
-  if (!data) return { title: 'Felge nicht gefunden | Reifexa', robots: { index: false } };
+  if (!data) return { title: { absolute: 'Felge nicht gefunden | Reifexa' }, robots: { index: false } };
   const w = data.wheel;
   const name = `${wheelTitle(w)} ${wheelSizeLabel(w)}${w.et !== undefined ? ` ET${mm(w.et)}` : ''} ${w.pcdLabel || ''}`.trim();
   const title = `${name} ab ${w.minPrice.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € | Reifexa`;

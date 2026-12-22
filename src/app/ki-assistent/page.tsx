@@ -5,7 +5,7 @@ import { SITE_URL } from '@/libs/seo/site';
 const MCP_URL = 'https://api.reifexa.de/mcp';
 
 export const metadata: Metadata = {
-  title: 'Reifexa im KI-Assistenten: Claude, ChatGPT & Co. | Reifexa',
+  title: { absolute: 'Reifexa im KI-Assistenten: Claude, ChatGPT & Co.' },
   description:
     'Reifenpreise direkt im KI-Chat: Verbinden Sie Reifexa mit Claude, ChatGPT oder anderen Assistenten und fragen Sie nach dem günstigsten Reifen für Ihre Größe.',
   alternates: { canonical: `${SITE_URL}/ki-assistent` },
