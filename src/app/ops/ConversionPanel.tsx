@@ -8,6 +8,7 @@ export type ConversionData = {
   clicks: number;
   uniqueVisitors: number;
   clicksPerVisitor: number;
+  suspectClicks?: number;
   dachClicks: number;
   dachShare: number;
   sales: number;
@@ -84,7 +85,7 @@ export default function ConversionPanel({ call }: { call: (path: string, init?: 
       {data ? (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Vendor clicks" value={num(data.clicks)} hint={`${num(data.uniqueVisitors)} unique visitors · ${data.clicksPerVisitor} clicks each`} />
+            <Stat label="Vendor clicks" value={num(data.clicks)} hint={`${num(data.uniqueVisitors)} unique visitors · ${data.clicksPerVisitor} clicks each${data.suspectClicks ? ` · ${num(data.suspectClicks)} bot-burst clicks not counted` : ''}`} />
             <Stat label="From DE / AT / CH" value={`${data.dachShare} %`} hint={`${num(data.clicks - data.dachClicks)} clicks from other countries (incl. own tests) can't convert`} warn={data.dachShare < 85} />
             <Stat label="Sales" value={num(data.sales)} hint={`${num(data.approved)} approved · ${num(data.declined)} declined · ${eur(data.commission)}`} />
             <Stat label="Conversion" value={`${data.rateVsVisitors} %`} hint={`per visitor · ${data.rateVsClicks} % per click`} />

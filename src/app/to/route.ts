@@ -16,6 +16,21 @@ function apiBase() {
  * Same-origin vendor bounce — ad blockers often block API paths like /out/.
  * Users hit www.reifexa.de/to?... then we 302 via backend /r/:token (neutral).
  */
+/**
+ * The visitor's IP as nginx gave it to us. The API is called from THIS server,
+ * so without this header it only sees our own address (every click looked
+ * like one US visitor). Used by the API for geo and bot bursts only.
+ */
+function clientIp(req: NextRequest): string {
+  const first = (v: string | null) => (v || '').split(',')[0].trim()
+  return (
+    first(req.headers.get('cf-connecting-ip')) ||
+    first(req.headers.get('x-real-ip')) ||
+    first(req.headers.get('x-forwarded-for')) ||
+    ''
+  )
+}
+
 async function bounce(req: NextRequest, method: 'GET' | 'POST') {
   const url = new URL(req.url)
   let token = url.searchParams.get('t') || url.searchParams.get('token') || ''
@@ -68,6 +83,7 @@ async function bounce(req: NextRequest, method: 'GET' | 'POST') {
       req.headers.get('x-real-ip') ||
       '',
     'cf-connecting-ip': req.headers.get('cf-connecting-ip') || '',
+    'x-client-ip': clientIp(req),
     'cf-ipcountry': req.headers.get('cf-ipcountry') || '',
     referer: req.headers.get('referer') || '',
     // Let the backend skip prefetch/prerender requests (no AWIN click for them)
