@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cardList } from '@/libs/cardProps';
 import ProductListingsSec from '@/components/productpage/ProductListingsSec';
 import { CORE_KEYWORDS, SITE_URL } from '@/libs/seo/site';
 import { listingKeywords } from '@/libs/seo/keywords';
@@ -150,7 +151,7 @@ export default async function ProductsPage({ searchParams }: Props) {
   ]);
 
   if (listResult) {
-    initialProducts = stripInternalLinks(listResult.products || []);
+    initialProducts = cardList(stripInternalLinks(listResult.products || []) as unknown as Record<string, unknown>[]) as unknown as Product[];
     total = listResult.total || 0;
   }
   showcaseProducts = Array.isArray(showcaseResult?.products) ? showcaseResult.products : [];

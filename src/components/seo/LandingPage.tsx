@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { cardProps } from '@/libs/cardProps';
 import type { ComponentProps } from 'react';
 import ProductCard from '@/components/elements/cards/ProductCard';
 import { productCanonicalUrl, SITE_URL } from '@/libs/seo/site';
@@ -70,7 +71,7 @@ export default function LandingPage({
           {products.map((p, i) => (
             <ProductCard
               key={p._id}
-              {...(p as unknown as ComponentProps<typeof ProductCard>)}
+              {...(cardProps(p as unknown as Record<string, unknown>) as unknown as ComponentProps<typeof ProductCard>)}
               isPriority={i === 0}
             />
           ))}

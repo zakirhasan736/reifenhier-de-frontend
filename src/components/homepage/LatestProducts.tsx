@@ -1,4 +1,5 @@
 import ProductCard from '@/components/elements/cards/ProductCard';
+import { cardProps } from '@/libs/cardProps';
 import SsrCarousel from '@/components/elements/SsrCarousel';
 import type { Product } from '@/types/product';
 import Link from 'next/link';
@@ -36,7 +37,7 @@ const LatestProducts: React.FC<{ products?: Product[] }> = ({
             ariaLabel="Neueste Produkte"
           >
             {(products ?? []).map((product, index) => (
-              <ProductCard key={product._id || index} {...product} />
+              <ProductCard key={product._id || index} {...cardProps(product as unknown as Record<string, unknown>) as unknown as typeof product} />
             ))}
           </SsrCarousel>
         </div>
