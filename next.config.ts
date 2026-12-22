@@ -11,6 +11,10 @@ const SEO_BOTS =
   'Googlebot|GoogleOther|Storebot-Google|AdsBot-Google|Mediapartners-Google|bingbot|msnbot|PerplexityBot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|SeznamBot|ecosia|Applebot';
 
 const nextConfig: import('next').NextConfig = {
+  // HSTS also on files the proxy doesn't see (static assets, images)
+  async headers() {
+    return [{ source: '/:path*', headers: [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] }];
+  },
   // The VPS deploy builds into .next-build while the live site keeps serving
   // .next, then swaps the folders (scripts/vps-update.sh in the backend repo).
   // `next start` runs without the variable and reads .next.
