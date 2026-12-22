@@ -5,6 +5,7 @@ import { Bell, CloudSun, LogOut, Snowflake, Sun } from 'lucide-react';
 import { AreaChart, HBars, type Point } from './charts';
 import AutoApiPanel, { type AutoApiData } from './AutoApiPanel';
 import ConversionPanel from './ConversionPanel';
+import AwinComparePanel from './AwinComparePanel';
 import ReviewsPanel from './ReviewsPanel';
 import CarPhotosPanel from './CarPhotosPanel';
 
@@ -778,6 +779,7 @@ export default function OpsDesk() {
                 {busy === 'Sales' ? 'Polling…' : 'Poll AWIN sales now'}
               </button>
             </div>
+            <AwinComparePanel call={call} />
             <ConversionPanel call={call} />
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <Card title="Suspicious vendors" text="Last 7 days: 8+ local clicks and no stored transaction.">

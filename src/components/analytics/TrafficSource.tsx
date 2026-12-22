@@ -62,27 +62,46 @@ export default function TrafficSource() {
       }
     }
 
-    // Tag shop exits (/to?…) with the visit source right before the browser follows them.
+    // Tag shop exits (/to?…) right before the browser follows them:
+    // - js=1: a person clicked in a real browser. Bots that only read the HTML
+    //   and request the link do not have it, so the API keeps them out of the
+    //   click stats (they are still sent on to the shop).
+    // - src/ch: the visit source (ChatGPT, Google, …) when known.
     const tag = (e: Event) => {
       const a = (e.target as HTMLElement | null)?.closest?.('a[href^="/to?"]') as HTMLAnchorElement | null;
-      const src = readSrc();
-      if (!a || !src) return;
+      if (!a) return;
       try {
         const u = new URL(a.getAttribute('href') || '', location.origin);
-        if (u.searchParams.get('src') === src.source) return;
-        u.searchParams.set('src', src.source);
-        u.searchParams.set('ch', src.channel);
-        a.setAttribute('href', u.pathname + u.search);
+        const src = readSrc();
+        let changed = false;
+        if (u.searchParams.get('js') !== '1') {
+          u.searchParams.set('js', '1');
+          changed = true;
+        }
+        if (src && u.searchParams.get('src') !== src.source) {
+          u.searchParams.set('src', src.source);
+          u.searchParams.set('ch', src.channel);
+          changed = true;
+        }
+        if (changed) a.setAttribute('href', u.pathname + u.search);
       } catch {
         /* ignore */
       }
     };
     document.addEventListener('pointerdown', tag, true);
+    document.addEventListener('mousedown', tag, true);
+    document.addEventListener('touchstart', tag, { capture: true, passive: true });
     document.addEventListener('click', tag, true);
+    document.addEventListener('auxclick', tag, true);
+    document.addEventListener('contextmenu', tag, true);
     document.addEventListener('keydown', tag, true);
     return () => {
       document.removeEventListener('pointerdown', tag, true);
+      document.removeEventListener('mousedown', tag, true);
+      document.removeEventListener('touchstart', tag, true);
       document.removeEventListener('click', tag, true);
+      document.removeEventListener('auxclick', tag, true);
+      document.removeEventListener('contextmenu', tag, true);
       document.removeEventListener('keydown', tag, true);
     };
   }, []);
