@@ -696,14 +696,15 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
                 >
                   <span className="min-w-0 text-left">
                     <span className="block truncate font-medium">{item.vendor}</span>
-                    <span className="block truncate text-[11px] text-[#6B6E76]">
-                      {item.spot === 'best_total' || item.spot === 'option' ? (
-                        <span className="font-semibold text-[#1F7A3A]">{SPOT_LABEL[item.spot]} · </span>
-                      ) : null}
-                      {shippingLabel(item.delivery_cost)}
-                    </span>
+                    {item.spot && item.spot !== 'best_price' && item.spot !== 'second_price' && SPOT_LABEL[item.spot] ? (
+                      <span className="block truncate text-[11px] font-semibold text-[#1F7A3A]">{SPOT_LABEL[item.spot]}</span>
+                    ) : null}
                   </span>
-                  <span className="shrink-0 font-semibold tabular-nums">{formatEuro(item.price)}</span>
+                  {/* shipping stays under the price and is never cut off */}
+                  <span className="shrink-0 text-right">
+                    <span className="block font-semibold tabular-nums">{formatEuro(item.price)}</span>
+                    <span className="block text-[11px] text-[#6B6E76]">{shippingLabel(item.delivery_cost)}</span>
+                  </span>
                 </VendorExitLink>
               </li>
             ))}

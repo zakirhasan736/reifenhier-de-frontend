@@ -23,3 +23,17 @@ export function offerDeliveryText(offer?: OfferLike | null): string {
   const vendor = String(offer?.vendor || '');
   return VENDOR_DEFAULTS.find(d => d.match.test(vendor))?.text || '';
 }
+
+/** Longest promised delivery in working days, null when not stated. */
+export function maxDeliveryDays(offer?: OfferLike | null): number | null {
+  const m = /(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:werk)?tag/i.exec(offerDeliveryText(offer));
+  return m ? Number(m[2] || m[1]) : null;
+}
+
+/** The shortest delivery among shops in stock; null when a shop does not state it or all are equal. */
+export function fastestDeliveryDays(offers: (OfferLike & { in_stock?: boolean })[] = []): number | null {
+  const days = offers.filter(o => o.in_stock !== false).map(maxDeliveryDays);
+  if (days.length < 2 || days.some(d => d == null)) return null;
+  const min = Math.min(...(days as number[]));
+  return days.every(d => d === min) ? null : min;
+}

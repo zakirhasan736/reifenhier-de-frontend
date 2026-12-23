@@ -56,6 +56,7 @@ export default function ReifenpreisvergleichPage() {
         <li><strong>Bester Preis:</strong> Der günstigste Händler mit verfügbarer Ware steht immer an erster Stelle.</li>
         <li><strong>Bester Gesamtpreis:</strong> Das günstigste Angebot inklusive Versand. Wir zeigen diesen Hinweis nur, wenn alle Händler feste Versandkosten angeben und ein anderer Händler insgesamt günstiger ist. Sonst steht hier der zweitgünstigste Preis.</li>
         <li><strong>Weitere gute Option:</strong> Dieser Platz wechselt stündlich zwischen Händlern, deren Preis nahe am besten Preis liegt (in der Regel bis 5 % darüber).</li>
+        <li><strong>Schnellste Lieferung:</strong> Gibt es keine zwei Händler nahe am besten Preis, zeigen wir hier den Händler mit der kürzesten angegebenen Lieferzeit, wenn er höchstens 15 % über dem besten Preis liegt. Gleich schnelle Händler wechseln sich ab.</li>
       </ul>
       <p className="mt-4">Alle Angebote finden Sie auf der Produktseite. Für Käufe über unsere Links erhalten wir ggf. eine Provision vom Händler. Sie beeinflusst die Reihenfolge nicht, und der Preis bleibt für Sie gleich.</p>
       <h2 className="mb-4 mt-12 text-2xl font-semibold">Häufige Fragen zum Reifenvergleich</h2>

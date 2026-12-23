@@ -199,7 +199,7 @@ const parseMoneyEU = (val: MoneyLike): number => {
 };
 
 /** Deterministic DE money — never Intl (Node vs browser spaces break hydration #418). */
-import { offerDeliveryText } from '@/libs/offerDelivery';
+import { fastestDeliveryDays, maxDeliveryDays, offerDeliveryText } from '@/libs/offerDelivery';
 const formatEUR = (n: number) => formatEuro(n, { fallback: '' });
 
 /** Indexable size landing (/reifen/205-55-r16) when the size is plausible. */
@@ -444,6 +444,7 @@ const ProductSinglepage: React.FC<ProductProps> = ({
   const showStrikePrice = expensivePrice > cheapPrice && cheapPrice > 0;
   const offerCount = Array.isArray(product.offers) ? product.offers.length : 0;
   const bestTotal = bestTotalOffer((product.offers || []) as Offer[]);
+  const fastestDays = fastestDeliveryDays((product.offers || []) as Offer[]);
 
   const handleToggleWishlist = async () => {
     try {
@@ -1469,7 +1470,12 @@ const shareImage = !rawShareImage
                             <ul className="product-info-item col-span-2 md:col-span-3 flex flex-col gap-1.5 text-[13px] text-[#404042]">
                               <li className="flex items-center gap-2">
                                 <Truck size={15} className="shrink-0 text-[#6B6E76]" />
-                                Lieferung: {offerDeliveryText(offer) || 'siehe Shop'}
+                                <span>
+                                  Lieferung: {offerDeliveryText(offer) || 'siehe Shop'}
+                                  {fastestDays != null && !outOfStock && maxDeliveryDays(offer) === fastestDays ? (
+                                    <span className="block font-semibold text-[#1F7A3A]">Schnellste Lieferung</span>
+                                  ) : null}
+                                </span>
                               </li>
                               <li className="flex items-center gap-2">
                                 <Check size={15} className="shrink-0 text-[#1F7A3A]" />

@@ -55,6 +55,7 @@ export const SPOT_LABEL: Record<string, string> = {
   best_total: 'Bester Gesamtpreis',
   second_price: 'Zweitgünstigster Preis',
   option: 'Weitere gute Option',
+  fastest: 'Schnellste Lieferung',
 };
 
 /** For sorting by price + shipping. Free from n tyres sorts as free (sets are the usual order); unknown = null. */
