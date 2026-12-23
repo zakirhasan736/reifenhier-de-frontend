@@ -21,7 +21,7 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { value: '40.000+', label: 'Reifen im Vergleich' },
+  { value: '20.000+', label: 'Reifen im Vergleich' },
   { value: 'Mehrmals', label: 'täglich aktualisiert' },
   { value: '100 %', label: 'kostenlos' },
 ];

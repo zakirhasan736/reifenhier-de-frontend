@@ -1,6 +1,7 @@
 import { fitTitle } from '@/libs/seo/title';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import PriceDropsRow from '@/components/seo/PriceDropsRow';
 import LandingPage from '@/components/seo/LandingPage';
 import { SITE_URL } from '@/libs/seo/site';
 import { brandPath, euro, SEASONS, seasonBySlug, sizeLabel, sizePath, type SeasonSlug } from '@/libs/seo/landing';
@@ -64,6 +65,7 @@ export default async function SeasonLanding({ slug }: { slug: SeasonSlug }) {
         { name: 'Startseite', url: `${SITE_URL}/` },
         { name: season.label, url: `${SITE_URL}/${slug}` },
       ]}
+      highlight={<PriceDropsRow category={season.category} className="pb-8" />}
       faqs={copy.faqs(min)}
       linkGroups={[
         {

@@ -6,6 +6,7 @@ import FeaturedProducts from '@/components/homepage/FeaturedProducts';
 import HowItWorks from '@/components/homepage/HowItWorks';
 import LatestProducts from '@/components/homepage/LatestProducts';
 import NewArticles from '@/components/homepage/Blogs';
+import PriceDropsRow from '@/components/seo/PriceDropsRow';
 import WheelsShowcase from '@/components/homepage/WheelsShowcase';
 import {
   getFeaturedHomeData,
@@ -23,6 +24,7 @@ const HomePageMain = async () => {
   return (
     <div className="home-page-main-wrapper">
       <BannerSection season={featured.category} />
+      <PriceDropsRow className="pt-10 md:pt-14" />
       <FeaturedProducts
         products={featured.products}
         title={featured.title}
