@@ -31,7 +31,7 @@ import {
 } from '@/libs/analytics/vendorExit';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import ProductProof from '@/components/elements/ProductProof';
-import CardOffers, { splitOffers } from '@/components/elements/cards/CardOffers';
+import CardOffers, { CardShopList, splitOffers } from '@/components/elements/cards/CardOffers';
 import { formatEuro, shippingLabel, toMoneyNumber } from '@/libs/money';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import { productImageSrc } from '@/libs/productImage';
@@ -675,6 +675,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
             )}
           </div>
         </div>
+        <CardShopList offers={offers} exit={exit} />
       </div>
 
     </div>
