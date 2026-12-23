@@ -169,14 +169,14 @@ export default async function ReifengroessenRechnerPage() {
         id="ld-tool"
         data={{
           '@context': 'https://schema.org',
-          '@type': 'WebApplication',
+          // Not WebApplication: Google's app result requires ratings, and we have no real ones.
+          '@type': 'WebPage',
+          '@id': `${PAGE_URL}#webpage`,
           name: 'Reifengrößenrechner',
           url: PAGE_URL,
-          applicationCategory: 'UtilitiesApplication',
-          operatingSystem: 'Web',
           inLanguage: 'de-DE',
           description: DESCRIPTION,
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+          isAccessibleForFree: true,
           isPartOf: { '@id': `${SITE_URL}/#website` },
         }}
       />

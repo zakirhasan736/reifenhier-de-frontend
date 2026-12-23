@@ -1,3 +1,5 @@
+import { brandPath, brandSlug } from '@/libs/seo/landing';
+import { fetchLandings } from '@/libs/seo/landingData';
 import type { Product } from '@/types/product';
 import { cardList } from '@/libs/cardProps';
 import { stripInternalLinks } from '@/libs/seo/stripInternalLinks';
@@ -16,6 +18,8 @@ export type BrandHomeItem = {
   brand_name: string;
   brandLogo: string;
   count: number;
+  /** Brand page; missing when the brand has none */
+  href?: string;
 };
 
 async function fetchJson<T>(path: string, revalidate = 300): Promise<T | null> {
@@ -52,6 +56,14 @@ export async function getLatestHomeProducts(): Promise<Product[]> {
 }
 
 export async function getHomeBrands(): Promise<BrandHomeItem[]> {
-  const data = await fetchJson<{ brands?: BrandHomeItem[] }>('brand-summary');
-  return Array.isArray(data?.brands) ? data.brands : [];
+  const [data, landings] = await Promise.all([
+    fetchJson<{ brands?: BrandHomeItem[] }>('brand-summary'),
+    fetchLandings().catch(() => null),
+  ]);
+  // Link to the indexable brand page; the filter list (?brand=) is blocked in robots.txt.
+  const pages = new Set((landings?.brands ?? []).map(b => brandSlug(b.name)));
+  return (Array.isArray(data?.brands) ? data.brands : []).map(b => ({
+    ...b,
+    href: pages.has(brandSlug(b.brand_name || '')) ? brandPath(b.brand_name) : undefined,
+  }));
 }

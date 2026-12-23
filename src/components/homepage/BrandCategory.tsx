@@ -49,10 +49,8 @@ const BrandCategory = ({ brands = [] }: { brands?: BrandHomeItem[] }) => {
           {list.map((brandItem, index) => (
             <Link
               key={`${brandItem.brand_name}-${index}`}
-              href={{
-                pathname: '/produkte',
-                query: { brand: brandItem.brand_name },
-              }}
+              href={brandItem.href || `/produkte?brand=${encodeURIComponent(brandItem.brand_name)}`}
+              rel={brandItem.href ? undefined : 'nofollow'}
               className="brand-item group flex h-full flex-col items-center rounded-[16px] border border-[#E9ECF3] bg-mono-0 p-3 md:p-4 text-center transition-all duration-200 hover:-translate-y-1 hover:border-[#C9D6FC] hover:shadow-[0_16px_32px_-18px_rgba(58,100,246,0.35)]"
             >
               <div className="brand-image-box flex aspect-[4/3] w-full items-center justify-center rounded-[12px] bg-[#F5F7FB] px-3 mb-3 transition-colors group-hover:bg-[#EEF2FF]">

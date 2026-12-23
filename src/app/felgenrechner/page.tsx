@@ -11,7 +11,7 @@ import { uniqKeywords } from '@/libs/seo/keywords';
 export const revalidate = 3600;
 
 const PAGE_URL = `${SITE_URL}/felgenrechner`;
-const TITLE = 'Felgenrechner: Einpresstiefe (ET), Felgenbreite & Plusgrößen berechnen | Reifexa';
+const TITLE = 'Felgenrechner: Einpresstiefe (ET) & Breite prüfen | Reifexa';
 const DESCRIPTION =
   'Felgen- und Reifenrechner: Serienrad mit neuer Rad-Reifen-Kombination vergleichen – Einpresstiefe, Spurplatten, Abstand zu Kotflügel und Federbein, Tacho und passende Plus- und Minusgrößen mit Preisen.';
 
@@ -168,14 +168,14 @@ export default async function FelgenrechnerPage() {
         id="ld-tool"
         data={{
           '@context': 'https://schema.org',
-          '@type': 'WebApplication',
+          // Not WebApplication: Google's app result requires ratings, and we have no real ones.
+          '@type': 'WebPage',
+          '@id': `${PAGE_URL}#webpage`,
           name: 'Felgenrechner',
           url: PAGE_URL,
-          applicationCategory: 'UtilitiesApplication',
-          operatingSystem: 'Web',
           inLanguage: 'de-DE',
           description: DESCRIPTION,
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+          isAccessibleForFree: true,
           isPartOf: { '@id': `${SITE_URL}/#website` },
         }}
       />

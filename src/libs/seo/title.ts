@@ -17,6 +17,8 @@ export function cutWords(text: string, max = TITLE_MAX): string {
     if ((m.index ?? 0) >= 30) cut = m.index ?? -1;
   }
   if (cut > 0) t = t.slice(0, cut);
+  // no half bracket: "… bei Kälte? (mit" → "… bei Kälte?"
+  t = t.replace(/\s*\([^)]*$/, '');
   let prev = '';
   while (prev !== t) {
     prev = t;
