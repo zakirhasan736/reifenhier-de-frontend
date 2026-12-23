@@ -5,7 +5,7 @@
  * them in the HTML (RSC payload). Listing pages passed whole product records:
  * per offer the raw merchant link, the raw AWIN URL, all payment icons,
  * product names … — about a third of the HTML of the homepage and size/brand
- * pages (homepage 982 KB, 20 KB of text). Cards use 3 offers and 5 offer
+ * pages (homepage 982 KB, 20 KB of text). Cards use 3 offers and 7 offer
  * fields; the count of all offers is kept in total_offers.
  *
  * Side effect, wanted: raw affiliate/merchant URLs no longer appear in the
@@ -18,7 +18,7 @@ const CARD_FIELDS = [
   'fuel_class', 'wet_grip', 'noise_class', 'in_stock', 'total_offers', 'width', 'height', 'diameter',
   'lastIndex', 'speedIndex', 'ean', 'tyre_label_info', 'price_trend',
 ] as const;
-const OFFER_FIELDS = ['vendor', 'vendor_id', 'price', 'affiliate_product_cloak_url', 'in_stock'] as const;
+const OFFER_FIELDS = ['vendor', 'vendor_id', 'price', 'affiliate_product_cloak_url', 'in_stock', 'delivery_cost', 'spot'] as const;
 
 const num = (v: unknown) => {
   const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(',', '.'));
@@ -31,8 +31,10 @@ export function cardProps<T extends Record<string, unknown>>(p: T): T {
   for (const k of CARD_FIELDS) if (p[k] !== undefined && p[k] !== null) out[k] = p[k];
   const offers = Array.isArray(p.offers) ? (p.offers as Record<string, unknown>[]) : [];
   if (offers.length) {
-    out.offers = [...offers]
-      .sort((a, b) => Number(a?.in_stock === false) - Number(b?.in_stock === false) || num(a?.price) - num(b?.price))
+    // The API already picked and labelled the 3 card offers (spot): keep its order.
+    const picked = offers.some(o => o?.spot);
+    out.offers = (picked ? [...offers] : [...offers]
+      .sort((a, b) => Number(a?.in_stock === false) - Number(b?.in_stock === false) || num(a?.price) - num(b?.price)))
       .slice(0, 3)
       .map(o => {
         const slim: Record<string, unknown> = {};

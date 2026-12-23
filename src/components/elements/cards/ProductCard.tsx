@@ -31,7 +31,7 @@ import {
 } from '@/libs/analytics/vendorExit';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import ProductProof from '@/components/elements/ProductProof';
-import { formatEuro, toMoneyNumber } from '@/libs/money';
+import { formatEuro, shippingLabel, SPOT_LABEL, toMoneyNumber } from '@/libs/money';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import { productImageSrc } from '@/libs/productImage';
 
@@ -94,6 +94,8 @@ interface Offer {
   payment_icons: string[];
   original_affiliate_url: string;
   affiliate_product_cloak_url: string;
+  /** Why the API put this offer on the card, see SPOT_LABEL */
+  spot?: string;
 }
 interface WishlistProduct {
   _id: string;
@@ -361,6 +363,42 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
   const singlePrice =
     toMoneyNumber(cheapest_offer) === toMoneyNumber(expensive_offer);
 
+  // The API already orders and labels the offers (spot); older responses are sorted here.
+  const shown = Array.isArray(offers)
+    ? (offers.some(o => o.spot)
+        ? [...offers]
+        : [...offers].sort(
+            (a, b) =>
+              Number((a as { in_stock?: boolean }).in_stock === false) - Number((b as { in_stock?: boolean }).in_stock === false) ||
+              (toMoneyNumber(a.price) ?? 0) - (toMoneyNumber(b.price) ?? 0)
+          )).slice(0, 3)
+    : [];
+  const best = shown[0];
+  const others = shown.slice(1);
+  const exit = (item: Offer, instruction: string) => ({
+    href: buildVendorExitUrl({
+      token: item.affiliate_product_cloak_url,
+      productId: _id,
+      uuid,
+      from: 'product-card',
+      vendor: item.vendor,
+      vendorId: item.vendor_id,
+      brand: brand_name,
+      instruction,
+    }),
+    onExit: () =>
+      onVendorExitClick({
+        productId: _id,
+        productName: product_name,
+        brandName: brand_name,
+        vendor: item.vendor,
+        vendorId: item.vendor_id,
+        source: 'product-card',
+        instruction,
+        vendorPrice: toMoneyNumber(item.price) ?? undefined,
+      }),
+  });
+
   // name the tyre in the image alt (it is also the link text of the image link)
   const imageAlt = [
     brand_name && !String(product_name || '').toLowerCase().startsWith(String(brand_name).toLowerCase()) ? brand_name : '',
@@ -586,131 +624,91 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
           </div>
         </div>
 
-        {/* Price */}
-        <div className="mt-auto pt-4 max-sm:pt-2.5">
-          <div className="product-price flex items-end justify-between gap-2">
-            <div className="flex flex-col">
-              <span className="text-[12px] font-secondary text-[#6B6E76] leading-none mb-1 max-sm:hidden">
-                Ab
-              </span>
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="sm:hidden text-[12px] font-secondary text-[#6B6E76]">ab</span>
-                <span className="text-[22px] max-sm:text-[20px] font-semibold font-primary text-[#16171A] leading-none tabular-nums">
-                  {singlePrice
-                    ? `${formatEuro(search_price, { suffix: false })} €`
-                    : formatEuro(cheapest_offer)}
-                </span>
-                {!singlePrice && (
-                  <span
-                    style={{ textDecoration: 'line-through' }}
-                    className="text-[14px] font-secondary text-[#9AA0A8] tabular-nums"
-                  >
-                    {formatEuro(expensive_offer)}
-                  </span>
-                )}
-                {savingsLabel ? (
-                  <span className="sm:hidden">
-                    <SavingsPercentBadge label={savingsLabel} tooltipPlacement="right" />
-                  </span>
-                ) : null}
-              </div>
-            </div>
-            {offerCount > 0 && (
-              <span className="shrink-0 rounded-full bg-[#EEF2FF] px-2 py-1 text-[11px] font-semibold text-primary-100 font-secondary">
-                {offerCount} {offerCount === 1 ? 'Angebot' : 'Angebote'}
+        {/* Best price: shop, price and shipping, then straight to the shop */}
+        <div className="mt-auto pt-3 max-sm:pt-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="shrink-0 text-[12px] font-semibold font-secondary leading-none text-[#1F7A3A]">Bester Preis</span>
+            <PriceSparkline
+              points={price_trend?.points}
+              current={toMoneyNumber(cheapest_offer) ?? toMoneyNumber(search_price)}
+              className="shrink-0"
+              width={56}
+              height={16}
+            />
+          </div>
+          <span className="mt-1 flex items-baseline gap-2 whitespace-nowrap">
+            <span className="text-[24px] font-semibold font-primary text-[#16171A] leading-none tabular-nums">
+              {formatEuro(best?.price ?? cheapest_offer)}
+            </span>
+            {!singlePrice && (
+              <span style={{ textDecoration: 'line-through' }} className="text-[13px] font-secondary text-[#6B6E76] tabular-nums">
+                {formatEuro(expensive_offer)}
               </span>
             )}
-          </div>
-          <PriceSparkline
-            points={price_trend?.points}
-            current={toMoneyNumber(cheapest_offer) ?? toMoneyNumber(search_price)}
-            className="mt-2 max-sm:mt-1.5"
-          />
+          </span>
+          {best ? (
+            <span className="mt-1.5 flex flex-wrap justify-between gap-x-2 text-[12px] font-secondary leading-[1.4] text-[#404042]">
+              <span className="font-semibold text-[#16171A]">{best.vendor}</span>
+              <span>{shippingLabel(best.delivery_cost)}</span>
+            </span>
+          ) : null}
         </div>
 
-        <div className="button-box pt-3 max-sm:pt-2.5 flex flex-col gap-2">
-          <Link
-            href={`/produkte/${slug}`}
-            className="w-full min-w-0 flex items-center justify-center gap-1.5 rounded-[10px] bg-primary-100 py-[11px] max-sm:py-2.5 px-4 max-sm:px-3 text-[14px] max-sm:text-[13px] whitespace-nowrap font-semibold font-secondary text-mono-0 cursor-pointer transition hover:opacity-90"
-          >
-            Alle Angebote{offerCount > 0 ? ` (${offerCount})` : ''}<span className="!text-mono-0"> anzeigen</span>
-          </Link>
-          {showCompareButton && (
-            <button
-              type="button"
-              onClick={handleCompare}
-              className={`flex items-center gap-1.5 w-full whitespace-nowrap max-sm:rounded-[10px] max-sm:border max-sm:border-[#DCE3FB] max-sm:py-2 px-3 text-[13px] font-medium font-secondary justify-center cursor-pointer py-1.5 rounded-[8px] transition-colors hover:bg-[#F5F7FB] ${
-                isAlreadyCompared ? 'text-[#2d8934]' : 'text-primary-100'
-              }`}
+        <div className="pt-2.5 max-sm:pt-2 flex flex-col gap-2">
+          {best ? (
+            <VendorExitLink
+              {...exit(best, 'Zum besten Preis')}
+              className="w-full flex items-center justify-center rounded-[10px] bg-primary-100 py-[11px] max-sm:py-3 px-4 text-[14px] whitespace-nowrap font-semibold font-secondary !text-mono-0 transition hover:opacity-90"
             >
-              {isAlreadyCompared ? (
-                <>
-                  <span aria-hidden>✔</span> Im Vergleich
-                </>
-              ) : (
-                <>
-                  <Image src="/images/icons/tabler_plus.svg" alt="" width={18} height={18} />
-                  Vergleichen
-                </>
-              )}
-            </button>
-          )}
+              Zum besten Preis
+            </VendorExitLink>
+          ) : null}
+          <div className="flex gap-2">
+            <Link
+              href={`/produkte/${slug}`}
+              className="min-w-0 flex-1 flex items-center justify-center rounded-[10px] border border-[#C9D6FC] py-2 max-sm:py-2.5 px-2 text-[13px] whitespace-nowrap font-semibold font-secondary text-primary-100 transition-colors hover:bg-[#F5F7FB]"
+            >
+              {offerCount > 1 ? `Alle ${offerCount} Angebote` : 'Details ansehen'}
+            </Link>
+            {showCompareButton && (
+              <button
+                type="button"
+                onClick={handleCompare}
+                aria-pressed={Boolean(isAlreadyCompared)}
+                className={`shrink-0 rounded-[10px] border border-[#E4E7EE] px-2.5 text-[12px] font-medium font-secondary cursor-pointer transition-colors hover:bg-[#F5F7FB] ${isAlreadyCompared ? 'text-[#1F7A3A]' : 'text-[#404042]'}`}
+              >
+                {isAlreadyCompared ? '✔ Im Vergleich' : '+ Vergleich'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* ---------- Cheapest offers ---------- */}
-      <div className="p-card-foot px-4 pb-4 max-sm:px-3 max-sm:pb-3">
-        {Array.isArray(offers) && offers.length > 0 && (
-          <div className="mt-3 max-sm:mt-2.5 rounded-[12px] bg-[#F7F8FB] p-2.5 max-sm:p-2">
-            <p className="font-secondary font-semibold !text-[12px] mb-1.5 max-sm:mb-1 text-left !text-[#6B6E76] leading-[140%]">
-              Direkt zum günstigsten Angebot
-            </p>
-            <ul className="competitor-product-lists flex flex-col gap-1 max-sm:gap-0.5">
-              {[...offers]
-                .sort(
-                  (a, b) =>
-                    Number((a as { in_stock?: boolean }).in_stock === false) -
-                      Number((b as { in_stock?: boolean }).in_stock === false) ||
-                    (toMoneyNumber(a.price) ?? 0) - (toMoneyNumber(b.price) ?? 0)
-                )
-                .slice(0, 3)
-                .map(item => (
-                  <li
-                    key={item.vendor_id}
-                    className="competitor-lists-item rounded-[8px] bg-mono-0"
-                  >
-                    <VendorExitLink
-                      href={buildVendorExitUrl({
-                        token: item.affiliate_product_cloak_url,
-                        productId: _id,
-                        uuid,
-                        from: 'product-card',
-                        vendor: item.vendor,
-                        vendorId: item.vendor_id,
-                        brand: brand_name,
-                        instruction: 'Direkt zum Angebot',
-                      })}
-                      onExit={() => {
-                        onVendorExitClick({
-                          productId: _id,
-                          productName: product_name,
-                          brandName: brand_name,
-                          vendor: item.vendor,
-                          vendorId: item.vendor_id,
-                          source: 'product-card',
-                          instruction: 'Direkt zum Angebot',
-                          vendorPrice: toMoneyNumber(item.price) ?? undefined,
-                        });
-                      }}
-                      className="flex w-full items-center justify-between gap-3 px-2 py-1.5 max-sm:py-1 font-secondary text-[13px] leading-[140%] text-primary-100 underline underline-offset-2 hover:bg-[#F5F8FF]"
-                    >
-                      <span className="min-w-0 truncate text-left font-medium">{item.vendor}</span>
-                      <span className="shrink-0 font-semibold tabular-nums">{formatEuro(item.price)}</span>
-                    </VendorExitLink>
-                  </li>
-                ))}
-            </ul>
-          </div>
+      {/* ---------- Two more shops, one compact row each ---------- */}
+      <div className="p-card-foot px-4 pb-3 pt-2.5 max-sm:px-3 max-sm:pt-2">
+        {others.length > 0 && (
+          <ul className="competitor-product-lists flex flex-col border-t border-[#EEF0F4]">
+            {others.map(item => (
+              <li key={item.vendor_id} className="border-b border-[#EEF0F4] last:border-b-0">
+                <VendorExitLink
+                  {...exit(item, 'Direkt zum Angebot')}
+                  className="flex w-full items-center justify-between gap-3 py-1.5 max-sm:py-2 font-secondary text-[13px] leading-[1.35] text-[#16171A] hover:bg-[#F5F8FF]"
+                >
+                  <span className="min-w-0 text-left">
+                    <span className="block truncate font-medium">{item.vendor}</span>
+                    {item.spot && item.spot !== 'best_price' && item.spot !== 'second_price' && SPOT_LABEL[item.spot] ? (
+                      <span className="block truncate text-[11px] font-semibold text-[#1F7A3A]">{SPOT_LABEL[item.spot]}</span>
+                    ) : null}
+                  </span>
+                  {/* shipping stays under the price and is never cut off */}
+                  <span className="shrink-0 text-right">
+                    <span className="block font-semibold tabular-nums">{formatEuro(item.price)}</span>
+                    <span className="block text-[11px] text-[#6B6E76]">{shippingLabel(item.delivery_cost)}</span>
+                  </span>
+                </VendorExitLink>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>
