@@ -23,6 +23,19 @@ function isUsableImage(url: string) {
   return Boolean(url) && !isPlaceholder(url)
 }
 
+/** AWIN's image proxy shows a "No image available" picture; the shop's own URL inside it is tried first. */
+function withDirect(url: string): string[] {
+  try {
+    const u = new URL(url)
+    const inner = /productserve\.com$/i.test(u.hostname) && u.searchParams.get('url')
+    if (!inner) return [url]
+    const direct = normalizeImageUrl(inner.replace(/^ssl:/i, 'https://').replace(/^(?!https?:\/\/)/i, 'https://'))
+    return /^https:\/\/[^/]+\.[a-z]{2,}\//i.test(direct) ? [direct, url] : [url]
+  } catch {
+    return [url]
+  }
+}
+
 export function productImageSrc(
   productImage?: string | string[] | null,
   awinImageUrl?: string | null,
@@ -35,6 +48,7 @@ export function productImageSrc(
   const remotes = [awinImageUrl, ...extra]
     .map(v => normalizeImageUrl(v))
     .filter(url => isUsableImage(url) && /^https?:\/\//i.test(url))
+    .flatMap(withDirect)
 
   const locals = fromProduct.filter(url => !/^https?:\/\//i.test(url))
   const productRemotes = fromProduct.filter(url => /^https?:\/\//i.test(url))

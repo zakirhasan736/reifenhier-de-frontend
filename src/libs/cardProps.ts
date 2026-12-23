@@ -31,13 +31,13 @@ export function cardProps<T extends Record<string, unknown>>(p: T): T {
   for (const k of CARD_FIELDS) if (p[k] !== undefined && p[k] !== null) out[k] = p[k];
   const offers = Array.isArray(p.offers) ? (p.offers as Record<string, unknown>[]) : [];
   if (offers.length) {
-    // The three cheapest shops in price order, then the API's extra shop (fastest, best total …).
-    const extra = offers.find(o => o?.extra);
+    // The three cheapest shops in price order, then the API's extra shops (fastest, best total …).
+    const extras = offers.filter(o => o?.extra).slice(0, 2);
     out.offers = offers
       .filter(o => !o?.extra)
       .sort((a, b) => Number(a?.in_stock === false) - Number(b?.in_stock === false) || num(a?.price) - num(b?.price))
       .slice(0, 3)
-      .concat(extra ? [extra] : [])
+      .concat(extras)
       .map(o => {
         const slim: Record<string, unknown> = {};
         for (const k of OFFER_FIELDS) if (o?.[k] !== undefined && o?.[k] !== null) slim[k] = o[k];
