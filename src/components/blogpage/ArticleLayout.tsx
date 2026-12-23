@@ -179,7 +179,7 @@ export default function ArticleLayout({
                   <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full border-[16px] border-white/5" aria-hidden />
                   <p className="mb-1 text-[18px] font-semibold !text-white">Reifen vergleichen</p>
                   <p className="mb-4 !text-[14px] !text-white/75">
-                    Über 40.000 Reifen – Preise mehrmals täglich aktualisiert.
+                    Über 20.000 Reifen – Preise mehrmals täglich aktualisiert.
                   </p>
                   <div className="flex flex-col gap-2">
                     <Link

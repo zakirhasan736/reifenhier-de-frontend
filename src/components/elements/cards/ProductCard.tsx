@@ -31,7 +31,7 @@ import {
 } from '@/libs/analytics/vendorExit';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import ProductProof from '@/components/elements/ProductProof';
-import { formatEuro, shippingLabel, SPOT_LABEL, toMoneyNumber } from '@/libs/money';
+import { formatEuro, shippingLabel, shopLabel, SPOT_LABEL, toMoneyNumber } from '@/libs/money';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import { productImageSrc } from '@/libs/productImage';
 
@@ -94,8 +94,10 @@ interface Offer {
   payment_icons: string[];
   original_affiliate_url: string;
   affiliate_product_cloak_url: string;
-  /** Why the API put this offer on the card, see SPOT_LABEL */
+  /** True reason for the label, set by the API (see SPOT_LABEL) */
   spot?: string;
+  /** A fourth shop with its own reason, e.g. the fastest */
+  extra?: boolean;
 }
 interface WishlistProduct {
   _id: string;
@@ -363,18 +365,21 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
   const singlePrice =
     toMoneyNumber(cheapest_offer) === toMoneyNumber(expensive_offer);
 
-  // The API already orders and labels the offers (spot); older responses are sorted here.
+  // The three cheapest shops, in price order.
   const shown = Array.isArray(offers)
-    ? (offers.some(o => o.spot)
-        ? [...offers]
-        : [...offers].sort(
-            (a, b) =>
-              Number((a as { in_stock?: boolean }).in_stock === false) - Number((b as { in_stock?: boolean }).in_stock === false) ||
-              (toMoneyNumber(a.price) ?? 0) - (toMoneyNumber(b.price) ?? 0)
-          )).slice(0, 3)
+    ? offers
+        .filter(o => !o.extra)
+        .sort(
+          (a, b) =>
+            Number((a as { in_stock?: boolean }).in_stock === false) - Number((b as { in_stock?: boolean }).in_stock === false) ||
+            (toMoneyNumber(a.price) ?? 0) - (toMoneyNumber(b.price) ?? 0)
+        )
+        .slice(0, 3)
     : [];
   const best = shown[0];
-  const others = shown.slice(1);
+  const extra = Array.isArray(offers) ? offers.find(o => o.extra) : undefined;
+  const PLACE = ['best_price', 'second_price', 'third_price'];
+  const days = (o: Offer) => /\d+(?:\s*[-–]\s*\d+)?\s*(?:Werk)?tage?/i.exec(String(o.delivery_time ?? ''))?.[0].replace(/\s*[-–]\s*/, '–') ?? '';
   const exit = (item: Offer, instruction: string) => ({
     href: buildVendorExitUrl({
       token: item.affiliate_product_cloak_url,
@@ -413,7 +418,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
       <div className="p-card-top flex flex-col max-sm:flex-row max-sm:items-start max-sm:gap-3 max-sm:px-3 max-sm:pt-3">
       {/* ---------- Image stage ---------- */}
       <div className="p-card-header p-2.5 relative max-sm:p-0 max-sm:w-[104px] max-sm:shrink-0">
-        <div className="card-header-image relative w-full h-[170px] max-sm:h-[112px] bg-[#F5F7FB] flex items-center justify-center rounded-[12px] overflow-hidden">
+        <div className="card-header-image relative w-full h-[148px] max-sm:h-[112px] bg-[#F5F7FB] flex items-center justify-center rounded-[12px] overflow-hidden">
           {/* The image sits inside the link so the link has a text equivalent
               (the image alt). An empty overlay link with only aria-label is
               reported by crawlers/SEO tools as a link without anchor text. */}
@@ -423,7 +428,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
             className="absolute inset-0 z-10 flex items-center justify-center"
           >
             <OptimizedImage
-              className="w-auto h-[150px] max-sm:h-[92px] max-sm:max-w-[96px] object-contain transition-transform duration-300 group-hover:scale-[1.04] pointer-events-none"
+              className="w-auto h-[132px] max-sm:h-[92px] max-sm:max-w-[96px] object-contain transition-transform duration-300 group-hover:scale-[1.04] pointer-events-none"
               width={320}
               height={159}
               src={mainImage}
@@ -590,7 +595,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
       </div>
 
       {/* ---------- Body ---------- */}
-      <div className="p-card-body flex flex-1 flex-col px-4 max-sm:px-3 pt-0 max-sm:pt-2.5 pb-0">
+      <div className="p-card-body flex flex-1 flex-col px-4 max-sm:px-3 pt-0 max-sm:pt-2.5 pb-3.5 max-sm:pb-3">
 
         {/* Human-readable highlights */}
         <div className="grid grid-cols-2 gap-1.5 w-full">
@@ -626,7 +631,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
 
         {/* Best price: shop, price and shipping, then straight to the shop */}
         <div className="mt-auto pt-3 max-sm:pt-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center flex-wrap justify-between gap-x-2 gap-y-1">
             <span className="shrink-0 text-[12px] font-semibold font-secondary leading-none text-[#1F7A3A]">Bester Preis</span>
             <PriceSparkline
               points={price_trend?.points}
@@ -647,10 +652,54 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
             )}
           </span>
           {best ? (
-            <span className="mt-1.5 flex flex-wrap justify-between gap-x-2 text-[12px] font-secondary leading-[1.4] text-[#404042]">
+            <span className="mt-1 flex flex-wrap justify-between gap-x-2 text-[12px] font-secondary leading-[16px] text-[#404042]">
               <span className="font-semibold text-[#16171A]">{best.vendor}</span>
               <span>{shippingLabel(best.delivery_cost)}</span>
             </span>
+          ) : null}
+          {/* Three cheapest shops: one row, three columns, on phones too */}
+          {shown.length > 0 && (
+            <ul className="competitor-product-lists mt-2.5 grid grid-cols-3 gap-1.5 max-sm:mt-2">
+              {shown.map((item, i) => (
+                <li key={item.vendor_id || item.vendor} className="min-w-0">
+                  <VendorExitLink
+                    {...exit(item, 'Direkt zum Angebot')}
+                    className={`flex h-full w-full flex-col items-center rounded-[10px] border px-0.5 py-1.5 text-center font-secondary transition-colors hover:border-primary-100 ${
+                      i === 0 ? 'border-[#1F7A3A] bg-[#F1F9F3]' : 'border-[#E4E7EE] bg-mono-0'
+                    }`}
+                  >
+                    <span className={`flex h-[24px] items-center text-[10px] font-semibold leading-[12px] ${item.spot && !PLACE.slice(1).includes(item.spot) ? 'text-[#1F7A3A]' : 'text-[#5A5B61]'}`}>
+                      {(item as { in_stock?: boolean }).in_stock === false ? 'Nicht lieferbar' : SPOT_LABEL[item.spot || PLACE[i]]}
+                    </span>
+                    <span className="flex min-h-[28px] max-w-full items-center text-[11px] font-medium leading-[14px] text-[#404042]" style={{ hyphens: 'manual' }}>
+                      {shopLabel(item.vendor)}
+                    </span>
+                    <span className={`mt-1 whitespace-nowrap text-[14px] font-bold leading-[1.2] tabular-nums tracking-[-0.02em] ${i === 0 ? 'text-[#1F7A3A]' : 'text-[#16171A]'}`}>
+                      {formatEuro(item.price)}
+                    </span>
+                    <span className="mt-1 text-[10px] leading-[12px] text-[#5A5B61]">{shippingLabel(item.delivery_cost)}</span>
+                  </VendorExitLink>
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* One more shop with its own true reason: fastest, best total or close to the best price */}
+          {extra && SPOT_LABEL[extra.spot || ''] ? (
+            <VendorExitLink
+              {...exit(extra, 'Direkt zum Angebot')}
+              className="mt-1.5 block w-full rounded-[10px] bg-[#F2F5FF] px-2.5 py-1.5 font-secondary transition-colors hover:bg-[#E6ECFF]"
+            >
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 text-left text-[11px] font-semibold leading-[15px] text-[#2F4FD8]">
+                  {extra.spot === 'fastest' && days(extra) ? `Schnellste: ${days(extra)}` : SPOT_LABEL[extra.spot || '']}
+                </span>
+                <span className="shrink-0 text-[13px] font-bold leading-[15px] tabular-nums text-[#16171A]">{formatEuro(extra.price)}</span>
+              </span>
+              <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2 text-[11px] leading-[14px]">
+                <span className="font-medium text-[#16171A]">{extra.vendor}</span>
+                <span className="text-[10px] text-[#5A5B61]">{shippingLabel(extra.delivery_cost)}</span>
+              </span>
+            </VendorExitLink>
           ) : null}
         </div>
 
@@ -684,33 +733,6 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
         </div>
       </div>
 
-      {/* ---------- Two more shops, one compact row each ---------- */}
-      <div className="p-card-foot px-4 pb-3 pt-2.5 max-sm:px-3 max-sm:pt-2">
-        {others.length > 0 && (
-          <ul className="competitor-product-lists flex flex-col border-t border-[#EEF0F4]">
-            {others.map(item => (
-              <li key={item.vendor_id} className="border-b border-[#EEF0F4] last:border-b-0">
-                <VendorExitLink
-                  {...exit(item, 'Direkt zum Angebot')}
-                  className="flex w-full items-center justify-between gap-3 py-1.5 max-sm:py-2 font-secondary text-[13px] leading-[1.35] text-[#16171A] hover:bg-[#F5F8FF]"
-                >
-                  <span className="min-w-0 text-left">
-                    <span className="block truncate font-medium">{item.vendor}</span>
-                    {item.spot && item.spot !== 'best_price' && item.spot !== 'second_price' && SPOT_LABEL[item.spot] ? (
-                      <span className="block truncate text-[11px] font-semibold text-[#1F7A3A]">{SPOT_LABEL[item.spot]}</span>
-                    ) : null}
-                  </span>
-                  {/* shipping stays under the price and is never cut off */}
-                  <span className="shrink-0 text-right">
-                    <span className="block font-semibold tabular-nums">{formatEuro(item.price)}</span>
-                    <span className="block text-[11px] text-[#6B6E76]">{shippingLabel(item.delivery_cost)}</span>
-                  </span>
-                </VendorExitLink>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </div>
   );
 };

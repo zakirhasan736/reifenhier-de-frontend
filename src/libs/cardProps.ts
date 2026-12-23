@@ -18,7 +18,7 @@ const CARD_FIELDS = [
   'fuel_class', 'wet_grip', 'noise_class', 'in_stock', 'total_offers', 'width', 'height', 'diameter',
   'lastIndex', 'speedIndex', 'ean', 'tyre_label_info', 'price_trend',
 ] as const;
-const OFFER_FIELDS = ['vendor', 'vendor_id', 'price', 'affiliate_product_cloak_url', 'in_stock', 'delivery_cost', 'spot'] as const;
+const OFFER_FIELDS = ['vendor', 'vendor_id', 'price', 'affiliate_product_cloak_url', 'in_stock', 'delivery_cost', 'delivery_time', 'spot', 'extra'] as const;
 
 const num = (v: unknown) => {
   const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(',', '.'));
@@ -31,16 +31,20 @@ export function cardProps<T extends Record<string, unknown>>(p: T): T {
   for (const k of CARD_FIELDS) if (p[k] !== undefined && p[k] !== null) out[k] = p[k];
   const offers = Array.isArray(p.offers) ? (p.offers as Record<string, unknown>[]) : [];
   if (offers.length) {
-    // The API already picked and labelled the 3 card offers (spot): keep its order.
-    const picked = offers.some(o => o?.spot);
-    out.offers = (picked ? [...offers] : [...offers]
-      .sort((a, b) => Number(a?.in_stock === false) - Number(b?.in_stock === false) || num(a?.price) - num(b?.price)))
+    // The three cheapest shops in price order, then the API's extra shop (fastest, best total …).
+    const extra = offers.find(o => o?.extra);
+    out.offers = offers
+      .filter(o => !o?.extra)
+      .sort((a, b) => Number(a?.in_stock === false) - Number(b?.in_stock === false) || num(a?.price) - num(b?.price))
       .slice(0, 3)
+      .concat(extra ? [extra] : [])
       .map(o => {
         const slim: Record<string, unknown> = {};
         for (const k of OFFER_FIELDS) if (o?.[k] !== undefined && o?.[k] !== null) slim[k] = o[k];
         return slim;
       });
+    // delivery time is only read next to "Schnellste Lieferung"
+    for (const o of out.offers as Record<string, unknown>[]) if (o.spot !== 'fastest') delete o.delivery_time;
     out.total_offers = Math.max(Number(p.total_offers) || 0, offers.length);
   }
   // the price sparkline needs ~30 points, not the full history

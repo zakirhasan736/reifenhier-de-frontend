@@ -58,6 +58,7 @@ export default function KiAssistentPage() {
           <li>Reifen nach Größe, Marke, Saison oder Modell suchen – günstigste zuerst</li>
           <li>Alle Händlerangebote zu einem Reifen mit Versand und Lieferzeit</li>
           <li>Überblick über eine Reifengröße: Preise je Saison und Marke</li>
+          <li>Reifen zeigen, die günstiger sind als vor 30 Tagen</li>
           <li>Reifengröße berechnen (Durchmesser, Abrollumfang) und vergleichen</li>
           <li>Felgen nach Zoll und Lochkreis finden</li>
         </ul>

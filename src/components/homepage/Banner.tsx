@@ -93,7 +93,7 @@ const BannerSection = ({ season }: BannerSectionProps) => {
                 <span className="absolute inline-flex h-full w-full rounded-full bg-[#4ADE80] opacity-75 animate-ping" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ADE80]" />
               </span>
-              Über 40.000 Reifen im Live-Preisvergleich
+              Über 20.000 Reifen im Live-Preisvergleich
             </span>
 
             <h1 className="text-mono-0 font-primary font-semibold leading-[112%] tracking-[-0.02em] text-[28px] md:text-[42px] lg:text-[54px] mb-3 md:mb-4">

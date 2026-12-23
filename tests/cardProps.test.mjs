@@ -16,13 +16,17 @@ test('cards get only what they render; 3 cheapest offers; count kept', () => {
   assert.ok(!JSON.stringify(c).includes('awin1.com'))
 })
 
-test('offers picked by the API keep their order, label and shipping cost', () => {
+test('three cheapest in price order, then the extra shop, with labels and shipping', () => {
   const offers = [
-    { vendor: 'A', price: 80, spot: 'best_price', delivery_cost: '5.90' },
-    { vendor: 'D', price: 83, spot: 'best_total', delivery_cost: '0' },
-    { vendor: 'C', price: 82, spot: 'option' },
+    { vendor: 'A', price: 80, spot: 'best_price', delivery_cost: '5.90', delivery_time: '2-5 Werktage' },
+    { vendor: 'E', price: 90, spot: 'fastest', extra: true, delivery_time: '1-3 Werktage' },
+    { vendor: 'D', price: 83, spot: 'third_price' },
+    { vendor: 'C', price: 82, spot: 'best_total', delivery_cost: '0' },
   ]
   const c = cardProps({ _id: '1', offers })
-  assert.deepEqual(c.offers.map(o => [o.vendor, o.spot]), [['A', 'best_price'], ['D', 'best_total'], ['C', 'option']])
+  assert.deepEqual(c.offers.map(o => [o.vendor, o.spot]), [['A', 'best_price'], ['C', 'best_total'], ['D', 'third_price'], ['E', 'fastest']])
   assert.equal(c.offers[0].delivery_cost, '5.90')
+  assert.equal(c.offers[0].delivery_time, undefined)
+  assert.equal(c.offers[3].delivery_time, '1-3 Werktage')
+  assert.deepEqual(cardProps(c).offers, c.offers, 'running it twice changes nothing')
 })

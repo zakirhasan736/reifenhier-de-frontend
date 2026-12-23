@@ -177,13 +177,13 @@ export default function FloatingReview() {
         type="button"
         onClick={() => open()}
         aria-label="Bewertung abgeben"
-        className={`rx-review-tab group fixed right-0 top-[40%] z-[800] flex flex-col items-center gap-2 rounded-l-[16px] bg-gradient-to-b from-[#4F46E5] via-[#3A64F6] to-[#2563EB] px-2 py-3.5 shadow-[-8px_10px_28px_-10px_rgba(58,100,246,0.65)] transition-[padding,transform] duration-200 hover:pr-3 print:hidden cursor-pointer ${pulse ? 'rx-review-pulse' : ''}`}
+        className={`rx-review-tab group fixed right-0 top-[40%] z-[800] flex flex-col items-center gap-2 rounded-l-[16px] bg-gradient-to-b from-[#4F46E5] via-[#3A64F6] to-[#2563EB] px-1 py-1.5 md:px-2 md:py-3.5 shadow-[-8px_10px_28px_-10px_rgba(58,100,246,0.65)] transition-[padding,transform] duration-200 hover:pr-3 print:hidden cursor-pointer ${pulse ? 'rx-review-pulse' : ''}`}
       >
         <span className="sl-white inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/30">
           <Star size={15} fill="#FDE68A" color="#FDE68A" />
         </span>
-        <span className="sl-white text-[12px] font-semibold uppercase tracking-[0.16em] [writing-mode:vertical-rl] rotate-180">Bewertung abgeben</span>
-        {avg ? <span className="sl-white rounded-full bg-white/20 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums">{avg}</span> : null}
+        <span className="sl-white text-[12px] font-semibold uppercase tracking-[0.16em] [writing-mode:vertical-rl] rotate-180 max-md:hidden">Bewertung abgeben</span>
+        {avg ? <span className="sl-white max-md:hidden rounded-full bg-white/20 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums">{avg}</span> : null}
       </button>
 
       {/* smart nudge */}

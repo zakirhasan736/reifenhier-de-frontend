@@ -1,4 +1,5 @@
 import type { Product } from '@/types/product';
+import { cardList } from '@/libs/cardProps';
 import { stripInternalLinks } from '@/libs/seo/stripInternalLinks';
 
 const API = (
@@ -36,6 +37,13 @@ export async function getFeaturedHomeData(): Promise<FeaturedHomeData> {
     category: data?.category || 'Winterreifen',
     products: Array.isArray(data?.products) ? data.products : [],
   };
+}
+
+/** Cheapest tyre per common size for the season chosen in /ops; null = section stays hidden. */
+export async function getCheapestHomeTyres(): Promise<{ category: string; products: Product[] } | null> {
+  const data = await fetchJson<{ category?: string; products?: Product[] }>('cheapest-tyres?limit=12');
+  if (!data?.category || !data.products?.length) return null;
+  return { category: data.category, products: cardList(data.products as unknown as Record<string, unknown>[]) as unknown as Product[] };
 }
 
 export async function getLatestHomeProducts(): Promise<Product[]> {
