@@ -31,7 +31,8 @@ import {
 } from '@/libs/analytics/vendorExit';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import ProductProof from '@/components/elements/ProductProof';
-import { formatEuro, shippingLabel, shopLabel, SPOT_LABEL, toMoneyNumber } from '@/libs/money';
+import CardOffers, { splitOffers } from '@/components/elements/cards/CardOffers';
+import { formatEuro, shippingLabel, toMoneyNumber } from '@/libs/money';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import { productImageSrc } from '@/libs/productImage';
 
@@ -365,21 +366,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
   const singlePrice =
     toMoneyNumber(cheapest_offer) === toMoneyNumber(expensive_offer);
 
-  // The three cheapest shops, in price order.
-  const shown = Array.isArray(offers)
-    ? offers
-        .filter(o => !o.extra)
-        .sort(
-          (a, b) =>
-            Number((a as { in_stock?: boolean }).in_stock === false) - Number((b as { in_stock?: boolean }).in_stock === false) ||
-            (toMoneyNumber(a.price) ?? 0) - (toMoneyNumber(b.price) ?? 0)
-        )
-        .slice(0, 3)
-    : [];
-  const best = shown[0];
-  const extra = Array.isArray(offers) ? offers.find(o => o.extra) : undefined;
-  const PLACE = ['best_price', 'second_price', 'third_price'];
-  const days = (o: Offer) => /\d+(?:\s*[-–]\s*\d+)?\s*(?:Werk)?tage?/i.exec(String(o.delivery_time ?? ''))?.[0].replace(/\s*[-–]\s*/, '–') ?? '';
+  const best = splitOffers(offers).shown[0];
   const exit = (item: Offer, instruction: string) => ({
     href: buildVendorExitUrl({
       token: item.affiliate_product_cloak_url,
@@ -657,50 +644,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
               <span>{shippingLabel(best.delivery_cost)}</span>
             </span>
           ) : null}
-          {/* Three cheapest shops: one row, three columns, on phones too */}
-          {shown.length > 0 && (
-            <ul className="competitor-product-lists mt-2.5 grid grid-cols-3 gap-1.5 max-sm:mt-2">
-              {shown.map((item, i) => (
-                <li key={item.vendor_id || item.vendor} className="min-w-0">
-                  <VendorExitLink
-                    {...exit(item, 'Direkt zum Angebot')}
-                    className={`flex h-full w-full flex-col items-center rounded-[10px] border px-0.5 py-1.5 text-center font-secondary transition-colors hover:border-primary-100 ${
-                      i === 0 ? 'border-[#1F7A3A] bg-[#F1F9F3]' : 'border-[#E4E7EE] bg-mono-0'
-                    }`}
-                  >
-                    <span className={`flex h-[24px] items-center text-[10px] font-semibold leading-[12px] ${item.spot && !PLACE.slice(1).includes(item.spot) ? 'text-[#1F7A3A]' : 'text-[#5A5B61]'}`}>
-                      {(item as { in_stock?: boolean }).in_stock === false ? 'Nicht lieferbar' : SPOT_LABEL[item.spot || PLACE[i]]}
-                    </span>
-                    <span className="flex min-h-[28px] max-w-full items-center text-[11px] font-medium leading-[14px] text-[#404042]" style={{ hyphens: 'manual' }}>
-                      {shopLabel(item.vendor)}
-                    </span>
-                    <span className={`mt-1 whitespace-nowrap text-[14px] font-bold leading-[1.2] tabular-nums tracking-[-0.02em] ${i === 0 ? 'text-[#1F7A3A]' : 'text-[#16171A]'}`}>
-                      {formatEuro(item.price)}
-                    </span>
-                    <span className="mt-1 text-[10px] leading-[12px] text-[#5A5B61]">{shippingLabel(item.delivery_cost)}</span>
-                  </VendorExitLink>
-                </li>
-              ))}
-            </ul>
-          )}
-          {/* One more shop with its own true reason: fastest, best total or close to the best price */}
-          {extra && SPOT_LABEL[extra.spot || ''] ? (
-            <VendorExitLink
-              {...exit(extra, 'Direkt zum Angebot')}
-              className="mt-1.5 block w-full rounded-[10px] bg-[#F2F5FF] px-2.5 py-1.5 font-secondary transition-colors hover:bg-[#E6ECFF]"
-            >
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 text-left text-[11px] font-semibold leading-[15px] text-[#2F4FD8]">
-                  {extra.spot === 'fastest' && days(extra) ? `Schnellste: ${days(extra)}` : SPOT_LABEL[extra.spot || '']}
-                </span>
-                <span className="shrink-0 text-[13px] font-bold leading-[15px] tabular-nums text-[#16171A]">{formatEuro(extra.price)}</span>
-              </span>
-              <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2 text-[11px] leading-[14px]">
-                <span className="font-medium text-[#16171A]">{extra.vendor}</span>
-                <span className="text-[10px] text-[#5A5B61]">{shippingLabel(extra.delivery_cost)}</span>
-              </span>
-            </VendorExitLink>
-          ) : null}
+          <CardOffers offers={offers} exit={exit} />
         </div>
 
         <div className="pt-2.5 max-sm:pt-2 flex flex-col gap-2">

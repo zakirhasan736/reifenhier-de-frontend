@@ -52,6 +52,7 @@ import { trackProductInterest } from '@/libs/push/priceAlerts';
 import { bestTotalOffer, formatEuro, shippingCost, shippingForSort, shippingLabel, toMoneyNumber } from '@/libs/money';
 import PriceAlertToggle from '@/components/productpage/PriceAlertToggle';
 import VendorExitLink from '@/components/elements/VendorExitLink';
+import HighlightOffers, { highlightLabel, type HighlightRef } from '@/components/offers/HighlightOffers';
 import { OfferVendorLogo, paymentDisplayName, resolveOfferPaymentIcons } from '@/components/offers/offerShared';
 import ProductProof from '@/components/elements/ProductProof';
 import EuTyreLabelSection from '@/components/productpage/EuTyreLabelSection';
@@ -150,6 +151,8 @@ interface Product {
   lastIndex?: string;
   speedIndex?: string;
   offers?: Offer[];
+  /** Other shops worth a look, picked by the API (turns hourly) */
+  highlight_offers?: HighlightRef[];
   tyre_label_info?: TyreLabelInfo | null;
 }
 interface IndexVariant {
@@ -413,19 +416,22 @@ const ProductSinglepage: React.FC<ProductProps> = ({
     };
   })();
   function bestOfferLink(source: string) {
-    const vendor = cheapestOffer?.vendor;
-    const vendorId = cheapestOffer?.vendor_id;
+    return offerLink(cheapestOffer, source);
+  }
+  function offerLink(offer: Pick<Offer, 'vendor' | 'vendor_id' | 'price' | 'affiliate_product_cloak_url'> | typeof cheapestOffer, source: string) {
+    const vendor = offer?.vendor;
+    const vendorId = offer?.vendor_id;
     const instruction = 'Zum Angebot';
     return {
       href: buildVendorExitUrl({
-        token: cheapestOffer?.affiliate_product_cloak_url || '',
+        token: offer?.affiliate_product_cloak_url || '',
         productId: product._id, uuid: uuidCookie || 'guest', from: source,
         vendor, vendorId, brand: product.brand_name, instruction,
       }),
       onExit: () => onVendorExitClick({
         productId: product._id, productName: product.product_name,
         brandName: product.brand_name, vendor, vendorId, source,
-        instruction, vendorPrice: cheapestOffer?.price,
+        instruction, vendorPrice: toMoneyNumber(offer?.price) ?? undefined,
       }),
     };
   }
@@ -444,6 +450,8 @@ const ProductSinglepage: React.FC<ProductProps> = ({
   const showStrikePrice = expensivePrice > cheapPrice && cheapPrice > 0;
   const offerCount = Array.isArray(product.offers) ? product.offers.length : 0;
   const bestTotal = bestTotalOffer((product.offers || []) as Offer[]);
+  // the list already marks every fastest shop next to its delivery time
+  const listBadges = product.highlight_offers?.filter(h => h.spot !== 'fastest');
   const fastestDays = fastestDeliveryDays((product.offers || []) as Offer[]);
 
   const handleToggleWishlist = async () => {
@@ -1174,6 +1182,8 @@ const shareImage = !rawShareImage
                       </button>
                     </div>
 
+                    <HighlightOffers offers={(product.offers || []) as Offer[]} refs={product.highlight_offers} exit={o => offerLink(o, 'product-details-highlight')} />
+
                     {/* Biggest open question for tyre buyers that the shop page often
                         doesn't answer up front: who mounts the tyres? */}
                     <p className="mt-3 flex items-start gap-2 rounded-[10px] bg-[#F5F8FF] px-3 py-2 !text-[12.5px] leading-snug text-[#404042]">
@@ -1429,6 +1439,11 @@ const shareImage = !rawShareImage
                               Bester Preis
                             </span>
                           )}
+                          {offer !== bestTotal && !isBest && !outOfStock && highlightLabel(offer, listBadges) ? (
+                            <span className="absolute -top-2.5 left-4 rounded-full bg-[#1F7A3A] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                              {highlightLabel(offer, listBadges)}
+                            </span>
+                          ) : null}
                           {offer === bestTotal && (
                             <span className="absolute -top-2.5 left-4 rounded-full bg-[#1F7A3A] px-2.5 py-0.5 text-[11px] font-semibold text-white">
                               Bester Gesamtpreis inkl. Versand
