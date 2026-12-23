@@ -49,7 +49,7 @@ import {
   onVendorExitClick,
 } from '@/libs/analytics/vendorExit';
 import { trackProductInterest } from '@/libs/push/priceAlerts';
-import { formatEuro, toMoneyNumber } from '@/libs/money';
+import { formatEuro, shippingCost, shippingLabel, toMoneyNumber } from '@/libs/money';
 import PriceAlertToggle from '@/components/productpage/PriceAlertToggle';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import { OfferVendorLogo, paymentDisplayName, resolveOfferPaymentIcons } from '@/components/offers/offerShared';
@@ -1127,11 +1127,7 @@ const shareImage = !rawShareImage
                       ) : null}
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E9ECF3] px-2.5 py-1 text-[12px] font-medium text-[#404042]">
                         <Truck size={13} />
-                        {cheapestOffer?.delivery_cost === '0' || cheapestOffer?.delivery_cost === '0.00'
-                          ? 'Versandkostenfrei'
-                          : cheapestOffer?.delivery_cost
-                            ? `Versand: ${parseFloat(cheapestOffer.delivery_cost.toString().replace(/[^\d.]/g, '')).toFixed(2).replace('.', ',')} €`
-                            : 'Versandkostenfrei'}
+                        {shippingLabel(cheapestOffer?.delivery_cost)}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E9ECF3] px-2.5 py-1 text-[12px] font-medium text-[#404042]">
                         <Clock size={13} /> Lieferzeit: {offerDeliveryText(cheapestOffer) || offerDeliveryText(product) || 'beim Shop prüfen'}
@@ -1375,23 +1371,19 @@ const shareImage = !rawShareImage
                       const stock = Number(a.in_stock === false) - Number(b.in_stock === false);
                       if (stock !== 0) return stock;
                       const priceA = parseMoneyEU(a.price);
-                      const deliveryA = parseMoneyEU(a.delivery_cost);
+                      const deliveryA = shippingCost(a.delivery_cost);
                       const priceB = parseMoneyEU(b.price);
-                      const deliveryB = parseMoneyEU(b.delivery_cost);
-                      const valA = sortBy === 'priceWithDelivery' ? priceA + deliveryA : priceA;
-                      const valB = sortBy === 'priceWithDelivery' ? priceB + deliveryB : priceB;
+                      const deliveryB = shippingCost(b.delivery_cost);
+                      // unknown shipping: no honest total, so these come last
+                      if (sortBy === 'priceWithDelivery' && (deliveryA == null) !== (deliveryB == null)) return deliveryA == null ? 1 : -1;
+                      const valA = sortBy === 'priceWithDelivery' ? priceA + (deliveryA ?? 0) : priceA;
+                      const valB = sortBy === 'priceWithDelivery' ? priceB + (deliveryB ?? 0) : priceB;
                       return sortOrder === 'asc' ? valA - valB : valB - valA;
                     })
                     .map((offer, index) => {
                       const price = parseMoneyEU(offer.price);
-                      const delivery = parseMoneyEU(offer.delivery_cost);
-                      const hasFreeShipping =
-                        offer.delivery_cost === '' ||
-                        offer.delivery_cost === '0' ||
-                        offer.delivery_cost === '0.00' ||
-                        offer.delivery_cost == null ||
-                        delivery === 0;
-                      const total = price + (hasFreeShipping ? 0 : delivery);
+                      const delivery = shippingCost(offer.delivery_cost); // null = not in the feed
+                      const total = price + (delivery ?? 0);
                       const outOfStock = offer.in_stock === false;
                       const isBest = index === 0 && !outOfStock && sortBy === 'price' && sortOrder === 'asc';
 
@@ -1454,8 +1446,8 @@ const shareImage = !rawShareImage
                                 {savingsLabel ? <SavingsPercentBadge label={savingsLabel} tooltipPlacement="right" /> : null}
                               </div>
                               <p className="mt-0.5 !text-[12px] !tracking-normal text-[#6B6E76]">
-                                {hasFreeShipping ? (
-                                  'Versandkostenfrei'
+                                {!delivery ? (
+                                  shippingLabel(offer.delivery_cost)
                                 ) : (
                                   <>
                                     {formatEUR(price)} + {formatEUR(delivery)} = {formatEUR(total)}{' '}
@@ -1473,7 +1465,7 @@ const shareImage = !rawShareImage
                               </li>
                               <li className="flex items-center gap-2">
                                 <Check size={15} className="shrink-0 text-[#1F7A3A]" />
-                                {hasFreeShipping ? 'Versandkostenfrei' : `Versandkosten: ${formatEUR(delivery)}`}
+                                {delivery ? `Versandkosten: ${formatEUR(delivery)}` : shippingLabel(offer.delivery_cost)}
                               </li>
                             </ul>
 

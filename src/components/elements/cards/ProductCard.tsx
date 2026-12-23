@@ -31,7 +31,7 @@ import {
 } from '@/libs/analytics/vendorExit';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import ProductProof from '@/components/elements/ProductProof';
-import { formatEuro, toMoneyNumber } from '@/libs/money';
+import { formatEuro, shippingLabel, SPOT_LABEL, toMoneyNumber } from '@/libs/money';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import { productImageSrc } from '@/libs/productImage';
 
@@ -94,6 +94,8 @@ interface Offer {
   payment_icons: string[];
   original_affiliate_url: string;
   affiliate_product_cloak_url: string;
+  /** Why the API put this offer on the card, see SPOT_LABEL */
+  spot?: string;
 }
 interface WishlistProduct {
   _id: string;
@@ -663,16 +665,15 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
         {Array.isArray(offers) && offers.length > 0 && (
           <div className="mt-3 max-sm:mt-2.5 rounded-[12px] bg-[#F7F8FB] p-2.5 max-sm:p-2">
             <p className="font-secondary font-semibold !text-[12px] mb-1.5 max-sm:mb-1 text-left !text-[#6B6E76] leading-[140%]">
-              Direkt zum günstigsten Angebot
+              {offers.some(o => o.spot) ? 'Direkt zum Angebot' : 'Direkt zum günstigsten Angebot'}
             </p>
             <ul className="competitor-product-lists flex flex-col gap-1 max-sm:gap-0.5">
-              {[...offers]
-                .sort(
+              {(offers.some(o => o.spot) ? [...offers] : [...offers].sort(
                   (a, b) =>
                     Number((a as { in_stock?: boolean }).in_stock === false) -
                       Number((b as { in_stock?: boolean }).in_stock === false) ||
                     (toMoneyNumber(a.price) ?? 0) - (toMoneyNumber(b.price) ?? 0)
-                )
+                ))
                 .slice(0, 3)
                 .map(item => (
                   <li
@@ -702,14 +703,25 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
                           vendorPrice: toMoneyNumber(item.price) ?? undefined,
                         });
                       }}
-                      className="flex w-full items-center justify-between gap-3 px-2 py-1.5 max-sm:py-1 font-secondary text-[13px] leading-[140%] text-primary-100 underline underline-offset-2 hover:bg-[#F5F8FF]"
+                      className="flex w-full flex-wrap px-2 py-1.5 max-sm:py-1 font-secondary text-[13px] leading-[140%] text-primary-100 underline underline-offset-2 hover:bg-[#F5F8FF]"
                     >
-                      <span className="min-w-0 truncate text-left font-medium">{item.vendor}</span>
-                      <span className="shrink-0 font-semibold tabular-nums">{formatEuro(item.price)}</span>
+                      {item.spot && SPOT_LABEL[item.spot] ? (
+                        <span className="inline-block w-full text-left text-[11px] font-semibold leading-[1.4] text-[#404042]">{SPOT_LABEL[item.spot]}</span>
+                      ) : null}
+                      <span className="flex w-full items-baseline justify-between gap-3">
+                        <span className="min-w-0 truncate text-left font-medium">{item.vendor}</span>
+                        <span className="shrink-0 font-semibold tabular-nums">{formatEuro(item.price)}</span>
+                      </span>
+                      <span className="inline-block w-full text-right text-[11px] leading-[1.4] text-[#6B6E76] tabular-nums">{shippingLabel(item.delivery_cost)}</span>
                     </VendorExitLink>
                   </li>
                 ))}
             </ul>
+            {offers.some(o => o.spot) ? (
+              <Link href="/reifenpreisvergleich#rangfolge" prefetch={false} className="mt-1.5 inline-block text-[11px] text-[#6B6E76] underline underline-offset-2">
+                So wählen wir aus
+              </Link>
+            ) : null}
           </div>
         )}
       </div>

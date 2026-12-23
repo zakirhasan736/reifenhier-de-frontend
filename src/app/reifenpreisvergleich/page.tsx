@@ -51,6 +51,13 @@ export default function ReifenpreisvergleichPage() {
         <div className="rounded-xl border p-5"><h3 className="text-lg leading-snug font-semibold">Leistung &amp; EU-Label</h3><p className="mt-1">Rollwiderstand, Nasshaftung und Rollgeräusch in dB vergleichen – nach Marke filtern und Premium- mit Budgetreifen abwägen.</p><Link href="/marken" className="mt-2 inline-block underline">Reifenmarken vergleichen</Link></div>
         <div className="rounded-xl border p-5"><h3 className="text-lg leading-snug font-semibold">Reifengrößen vergleichen</h3><p className="mt-1">Zwei Größen nebeneinander: Durchmesser, Abrollumfang und Tachoabweichung – ideal für Umrüstgrößen und Kompletträder.</p><Link href="/reifengroessen-rechner" className="mt-2 inline-block underline">Zum Reifengrößenrechner</Link></div>
       </div>
+      <h2 id="rangfolge" className="mb-4 mt-12 text-2xl font-semibold">So wählen wir die Angebote auf der Produktkarte aus</h2>
+      <ul className="list-disc space-y-2 pl-6">
+        <li><strong>Bester Preis:</strong> Der günstigste Händler mit verfügbarer Ware steht immer an erster Stelle.</li>
+        <li><strong>Bester Gesamtpreis:</strong> Das günstigste Angebot inklusive Versand. Wir zeigen es nur, wenn alle Händler ihre Versandkosten angeben. Sonst steht hier der zweitgünstigste Preis.</li>
+        <li><strong>Weitere gute Option:</strong> Dieser Platz wechselt stündlich zwischen Händlern, deren Preis nahe am besten Preis liegt (in der Regel bis 5 % darüber).</li>
+      </ul>
+      <p className="mt-4">Alle Angebote finden Sie auf der Produktseite. Für Käufe über unsere Links erhalten wir ggf. eine Provision vom Händler. Sie beeinflusst die Reihenfolge nicht, und der Preis bleibt für Sie gleich.</p>
       <h2 className="mb-4 mt-12 text-2xl font-semibold">Häufige Fragen zum Reifenvergleich</h2>
       <section className="space-y-6">
         {faqs.map(f => <div key={f.q}><h3 className="text-lg leading-snug font-semibold">{f.q}</h3><p>{f.a}</p></div>)}
