@@ -125,6 +125,8 @@ interface Product {
   merchant_thumb_url?: string;
   merchant_image_url?: string;
   gallery_images?: string[];
+  /** photo of the same tyre model in another size */
+  image_borrowed?: boolean;
   dimensions: string;
   search_price: number | string;
   fuel_class: string;
@@ -912,6 +914,9 @@ const shareImage = !rawShareImage
                         </div>
                       }
                     />
+                    {product.image_borrowed ? (
+                      <p className="mt-1.5 text-center text-[12px] text-[#5A5B61]">Abbildung: gleiches Reifenmodell in anderer Größe</p>
+                    ) : null}
                   </div>
                 </div>
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Eye } from 'lucide-react';
-import CardOffers, { splitOffers } from '@/components/elements/cards/CardOffers';
+import CardOffers, { CardShopList, splitOffers } from '@/components/elements/cards/CardOffers';
 import WheelImage from '@/components/wheels/WheelImage';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import SavingsPercentBadge from '@/components/elements/SavingsPercentBadge';
@@ -166,6 +166,7 @@ export default function WheelCard({ wheel, from = 'wheel-card', onPreview }: { w
             {wheel.offerCount > 1 ? `Alle ${wheel.offerCount} Angebote` : 'Details ansehen'}
           </Link>
         </div>
+        <CardShopList offers={wheel.offers} exit={exit} />
       </div>
     </div>
   );
