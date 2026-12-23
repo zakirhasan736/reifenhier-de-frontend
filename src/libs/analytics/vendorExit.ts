@@ -78,6 +78,14 @@ export function onVendorExitClick(opts: {
     },
   })
 
+  // Google Analytics: mark "shop_click" as a key event there. Follows the cookie choice (consent mode).
+  try {
+    const gtag = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag
+    gtag?.('event', 'shop_click', { shop: opts.vendor, source: opts.source, item_price: opts.vendorPrice })
+  } catch {
+    // ignore
+  }
+
   if (opts.productId) {
     const isPurchase = /angebot|kaufen|shop/i.test(opts.instruction || '')
     trackProductInterest({

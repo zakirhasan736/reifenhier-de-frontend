@@ -43,7 +43,7 @@ const SortingSearch: React.FC<SortingSearchProps> = ({ onSortChange }) => {
             // your existing styles
             'select-area-sort-filter',
             'text-[14px] text-left font-normal font-secondary h-[38px] leading-[100%] text-[#404042] !rounded-[6px]',
-            'px-3 py-1 !border-none overflow-hidden',
+            'px-3 py-1 !border-none overflow-hidden max-[380px]:max-w-[150px]',
             // hide native arrow & make room for custom one
             'appearance-none pr-9',
             // nice rounding & bg

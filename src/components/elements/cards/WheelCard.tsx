@@ -4,13 +4,15 @@ import Link from 'next/link';
 import { Eye } from 'lucide-react';
 import CardOffers, { CardShopList, splitOffers } from '@/components/elements/cards/CardOffers';
 import WheelImage from '@/components/wheels/WheelImage';
+import { bestSet, goodsPrice, setShippingLabel } from '@/libs/setPrice';
+import { useQuantity } from '@/libs/useQuantity';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import SavingsPercentBadge from '@/components/elements/SavingsPercentBadge';
 import { formatSavingsPercent } from '@/libs/savings';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import { buildVendorExitUrl, onVendorExitClick } from '@/libs/analytics/vendorExit';
 import { useVisitorUuid } from '@/utils/uuidContext';
-import { formatEuro, shippingLabel } from '@/libs/money';
+import { formatEuro } from '@/libs/money';
 import { TYPE_LABEL, mm, wheelPath, wheelSizeLabel, wheelTitle, type WheelCardData, type WheelOffer } from '@/libs/wheels';
 
 /**
@@ -31,7 +33,12 @@ export default function WheelCard({ wheel, from = 'wheel-card', onPreview }: { w
     wheel.centerBore ? { k: 'ML', v: mm(wheel.centerBore) } : null,
   ].filter(Boolean) as { k: string; v: string }[];
 
-  const best = splitOffers(wheel.offers).shown[0];
+  const cheapest = splitOffers(wheel.offers).shown[0];
+  // 2 or 4 pieces: the shop with the lowest total incl. shipping
+  const qty = useQuantity();
+  const set = qty > 1 ? bestSet(wheel.offers, qty) : null;
+  const best = set?.offer ?? cheapest;
+  const setPrice = qty > 1 && best ? set?.total ?? goodsPrice(best, qty) : null;
   const exit = (o: WheelOffer, instruction: string) => ({
     href: buildVendorExitUrl({
       token: o.affiliate_product_cloak_url || '',
@@ -125,14 +132,14 @@ export default function WheelCard({ wheel, from = 'wheel-card', onPreview }: { w
       <div className="flex flex-1 flex-col px-4 pb-3.5 max-sm:px-3 max-sm:pb-3">
         <div className="mt-auto pt-3 max-sm:pt-2">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <span className="shrink-0 font-secondary text-[12px] font-semibold leading-none text-[#1F7A3A]">Preis pro Felge</span>
+            <span className="shrink-0 font-secondary text-[12px] font-semibold leading-none text-[#1F7A3A]">{setPrice == null ? 'Preis pro Felge' : `${qty} Felgen${set ? ' mit Versand' : ''}`}</span>
             <PriceSparkline points={wheel.price_trend?.points} current={wheel.minPrice} className="shrink-0" width={40} height={16} />
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-2">
-            <span className="font-primary text-[24px] font-semibold leading-none tabular-nums text-[#16171A]">{formatEuro(best?.price ?? wheel.minPrice)}</span>
+            <span className="font-primary text-[24px] font-semibold leading-none tabular-nums text-[#16171A]">{formatEuro(setPrice ?? best?.price ?? wheel.minPrice)}</span>
             {wheel.maxPrice && wheel.maxPrice > wheel.minPrice ? (
               <span style={{ textDecoration: 'line-through' }} className="font-secondary text-[13px] tabular-nums text-[#6B6E76]">
-                {formatEuro(wheel.maxPrice)}
+                {formatEuro(setPrice != null ? goodsPrice({ price: wheel.maxPrice }, qty) : wheel.maxPrice)}
               </span>
             ) : null}
             {savingsLabel ? (
@@ -141,10 +148,13 @@ export default function WheelCard({ wheel, from = 'wheel-card', onPreview }: { w
               </span>
             ) : null}
           </div>
+          {setPrice != null && best ? (
+            <span className="mt-1 block font-secondary text-[12px] leading-[16px] text-[#5A5B61]">{formatEuro(best.price)} pro Felge</span>
+          ) : null}
           {best ? (
             <span className="mt-1 flex flex-wrap justify-between gap-x-2 font-secondary text-[12px] leading-[16px] text-[#404042]">
               <span className="font-semibold text-[#16171A]">{best.vendor}</span>
-              <span>{shippingLabel(best.delivery_cost)}</span>
+              <span>{setShippingLabel(best, qty)}</span>
             </span>
           ) : null}
           <CardOffers offers={wheel.offers} exit={exit} />

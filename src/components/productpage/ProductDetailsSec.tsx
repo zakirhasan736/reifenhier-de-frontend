@@ -50,6 +50,8 @@ import {
 } from '@/libs/analytics/vendorExit';
 import { trackProductInterest } from '@/libs/push/priceAlerts';
 import { bestTotalOffer, formatEuro, shippingCost, shippingForSort, shippingLabel, toMoneyNumber } from '@/libs/money';
+import BuyTimingBox from '@/components/elements/BuyTimingBox';
+import { bestSet, setTotal } from '@/libs/setPrice';
 import PriceAlertToggle from '@/components/productpage/PriceAlertToggle';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import HighlightOffers, { highlightLabel, type HighlightRef } from '@/components/offers/HighlightOffers';
@@ -438,6 +440,7 @@ const ProductSinglepage: React.FC<ProductProps> = ({
     };
   }
   const imageOffer = bestOfferLink('product-details-image');
+  const fourSet = bestSet((product.offers || []) as Offer[], 4);
   const cheapPrice =
     (fromPrice && fromPrice > 0 ? fromPrice : null) ??
     lowestPrice(
@@ -1105,8 +1108,9 @@ const shareImage = !rawShareImage
                         </VendorExitLink>
                         {cheapPrice > 0 ? (
                           <p className="mt-1.5 !text-[13px] text-[#404042]">
-                            <span className="font-semibold tabular-nums text-[#16171A]">4 Reifen: {formatEUR(cheapPrice * 4)}</span>
-                            {' '}· pro Stück inkl. MwSt.
+                            pro Stück inkl. MwSt. ·{' '}
+                            <span className="font-semibold tabular-nums text-[#16171A]">{fourSet ? `4 Reifen mit Versand: ${formatEUR(fourSet.total)}` : `4 Reifen: ${formatEUR(cheapPrice * 4)}`}</span>
+                            {fourSet && fourSet.offer.vendor !== cheapestOffer?.vendor ? ` bei ${fourSet.offer.vendor}` : ''}
                           </p>
                         ) : null}
                         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -1148,6 +1152,8 @@ const shareImage = !rawShareImage
                         <Clock size={13} /> Lieferzeit: {offerDeliveryText(cheapestOffer) || offerDeliveryText(product) || 'beim Shop prüfen'}
                       </span>
                     </div>
+
+                    <BuyTimingBox points={product.price_trend?.points} current={cheapPrice || null} historyHref="#preisverlauf-title" alertHref="#preisalarm" className="mt-4" />
 
                     {/* CTAs */}
                     <div className="product-cta-box mt-4 flex flex-wrap sm:flex-nowrap items-stretch gap-2">
@@ -1197,7 +1203,7 @@ const shareImage = !rawShareImage
                         Montage ist nicht im Reifenpreis enthalten. Viele Shops liefern auf Wunsch direkt an eine Werkstatt – die Option finden Sie im Warenkorb des Shops.
                       </span>
                     </p>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div id="preisalarm" className="mt-3 flex scroll-mt-28 flex-wrap items-center justify-between gap-2">
                       <PriceAlertToggle key={product._id} productId={product._id} productName={headingTitle} price={fromPriceLabel} />
                       {offerCount > 1 && (
                         <a href="#angebote" className="inline-flex min-h-11 items-center gap-1 text-[14px] md:text-[13px] font-semibold text-primary-100 hover:underline">
@@ -1484,6 +1490,11 @@ const shareImage = !rawShareImage
                                   </>
                                 )}
                               </p>
+                              {setTotal(offer, 4) != null ? (
+                                <p className="mt-0.5 !text-[12px] !tracking-normal font-medium text-[#404042]">
+                                  4 Reifen mit Versand: <span className="whitespace-nowrap font-semibold tabular-nums">{formatEUR(setTotal(offer, 4) as number)}</span>
+                                </p>
+                              ) : null}
                             </div>
 
                             {/* Delivery */}
