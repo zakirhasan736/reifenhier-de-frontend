@@ -88,7 +88,7 @@ export default function VendorExitLink({ href, className, id, title, tabIndex, h
       title={title}
       href={href}
       tabIndex={tabIndex}
-      rel="sponsored noopener"
+      rel="nofollow sponsored noopener"
       referrerPolicy="strict-origin-when-cross-origin"
       data-exit={sourceOf(href)}
       data-pending={pending ? '1' : '0'}

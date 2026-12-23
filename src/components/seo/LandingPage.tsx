@@ -60,7 +60,7 @@ export default function LandingPage({
             Günstigste Angebote ({total.toLocaleString('de-DE')} Reifen)
           </h2>
           {moreHref ? (
-            <Link href={moreHref} className="text-[14px] text-primary-100 underline whitespace-nowrap">
+            <Link href={moreHref} rel="nofollow" className="text-[14px] text-primary-100 underline whitespace-nowrap">
               Alle filtern
             </Link>
           ) : null}
@@ -80,6 +80,7 @@ export default function LandingPage({
           <div className="mt-6 text-center">
             <Link
               href={moreHref}
+              rel="nofollow"
               className="inline-flex rounded-full bg-primary-100 px-6 py-3 text-[15px] font-semibold text-white hover:opacity-90"
             >
               Alle {total.toLocaleString('de-DE')} Reifen anzeigen
