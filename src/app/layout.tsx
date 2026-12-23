@@ -241,6 +241,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             __html: `
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
+              // owner pages are not visitors
+              if (/^\\/(ops|admin)/.test(location.pathname)) window['ga-disable-G-PMPVT55453'] = true;
               gtag('js', new Date());
               gtag('config', 'G-PMPVT55453');
             `,

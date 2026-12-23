@@ -12,6 +12,8 @@ import PriceSparkline from '@/components/elements/PriceSparkline';
 import StickyOfferBar from '@/components/productpage/StickyOfferBar';
 import HighlightOffers, { highlightLabel } from '@/components/offers/HighlightOffers';
 import { OfferVendorLogo, paymentDisplayName, resolveOfferPaymentIcons } from '@/components/offers/offerShared';
+import BuyTimingBox from '@/components/elements/BuyTimingBox';
+import { bestSet, setTotal } from '@/libs/setPrice';
 import WheelPreview from './WheelPreview';
 import WheelImage from './WheelImage';
 import WheelPriceChart from './WheelPriceChart';
@@ -86,6 +88,7 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
     [wheel.offers, sortBy]
   );
   const best = [...wheel.offers].sort((a, b) => Number(a.in_stock === false) - Number(b.in_stock === false) || a.price - b.price)[0];
+  const fourSet = bestSet(wheel.offers, 4);
   const maxPrice = wheel.maxPrice || Math.max(...wheel.offers.map(o => o.price));
   const savingsLabel = wheel.offerCount > 1 ? formatSavingsPercent(wheel.minPrice, maxPrice) : null;
   const faq = wheelFaq(wheel);
@@ -201,12 +204,15 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
               {savingsLabel ? <SavingsPercentBadge label={savingsLabel} tooltipPlacement="right" /> : null}
             </div>
             <p className="text-[14px] text-[#404042]">
-              <b className="tabular-nums text-[#16171A]">4 Felgen: {formatEuro(wheel.minPrice * 4)}</b> · pro Felge inkl. MwSt.
+              pro Felge inkl. MwSt. ·{' '}
+              <b className="tabular-nums text-[#16171A]">{fourSet ? `4 Felgen mit Versand: ${formatEuro(fourSet.total)}` : `4 Felgen: ${formatEuro(wheel.minPrice * 4)}`}</b>
+              {fourSet && fourSet.offer.vendor !== best?.vendor ? ` bei ${fourSet.offer.vendor}` : ''}
             </p>
             <p className="mt-0.5 text-[13px] text-[#6B6E76]">
               Angebote ab {formatEuro(wheel.minPrice)} bei {wheel.offerCount} {wheel.offerCount === 1 ? 'Händler' : 'Händlern'}
             </p>
             <PriceSparkline points={wheel.price_trend?.points} current={wheel.minPrice} className="mt-2" />
+            <BuyTimingBox points={wheel.price_trend?.points} current={wheel.minPrice} historyHref="#preisverlauf" className="mt-3" />
 
             {best ? (
               <>
@@ -304,6 +310,11 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
                     <p className="mt-0.5 !text-[12px] !tracking-normal text-[#6B6E76]">
                       {del ? `${formatEuro(o.price)} + ${formatEuro(del)} = ${formatEuro(o.price + del)} (inkl. Versand)` : shippingLabel(o.delivery_cost)}
                     </p>
+                    {setTotal(o, 4) != null ? (
+                      <p className="mt-0.5 !text-[12px] !tracking-normal font-medium text-[#404042]">
+                        4 Felgen mit Versand: <span className="whitespace-nowrap font-semibold tabular-nums">{formatEuro(setTotal(o, 4))}</span>
+                      </p>
+                    ) : null}
                   </div>
                   <ul className="col-span-2 flex flex-col gap-1.5 text-[13px] text-[#404042] md:col-span-3">
                     <li className="flex items-center gap-2"><Truck size={15} className="shrink-0 text-[#6B6E76]" /> Lieferung: {offerDeliveryText(o) || 'siehe Shop'}</li>

@@ -1,5 +1,7 @@
 import VendorExitLink from '@/components/elements/VendorExitLink';
-import { formatEuro, shippingLabel, shopLabel, SPOT_LABEL, toMoneyNumber } from '@/libs/money';
+import { formatEuro, shopLabel, SPOT_LABEL, toMoneyNumber } from '@/libs/money';
+import { goodsPrice, setShippingLabel, setTotal, type Quantity } from '@/libs/setPrice';
+import { useQuantity } from '@/libs/useQuantity';
 
 export type CardOffer = {
   vendor: string;
@@ -16,6 +18,11 @@ export type CardOffer = {
 type Exit<T> = (offer: T, instruction: string) => { href: string; onExit: () => void };
 
 const PLACE = ['best_price', 'second_price', 'third_price'];
+/** For 2 or 4 pieces the shipping changes, so "best total" of one piece no longer holds: name the place. */
+const spotFor = (o: CardOffer, qty: Quantity, i?: number) =>
+  (qty > 1 && o.spot === 'best_total' ? undefined : o.spot) || (i === undefined ? 'option' : PLACE[i]);
+/** Total with shipping, or the price of the goods when the shop does not state its shipping. */
+const priceFor = (o: CardOffer, qty: Quantity) => (qty === 1 ? o.price : setTotal(o, qty) ?? goodsPrice(o, qty));
 const days = (o: CardOffer) =>
   /\d+(?:\s*[-–]\s*\d+)?\s*(?:Werk)?tage?/i.exec(String(o.delivery_time ?? ''))?.[0].replace(/\s*[-–]\s*/, '–') ?? '';
 
@@ -42,6 +49,7 @@ export function listOffers<T extends CardOffer>(offers?: T[] | null): T[] {
 /** The three cheapest shops in one row (three columns, on phones too). */
 export default function CardOffers<T extends CardOffer>({ offers, exit }: { offers?: T[] | null; exit: Exit<T> }) {
   const { shown } = splitOffers(offers);
+  const qty = useQuantity();
   if (!shown.length) return null;
   return (
     <ul className="competitor-product-lists mt-2.5 grid grid-cols-3 gap-1.5 max-sm:mt-2">
@@ -53,16 +61,16 @@ export default function CardOffers<T extends CardOffer>({ offers, exit }: { offe
               i === 0 ? 'border-[#1F7A3A] bg-[#F1F9F3]' : 'border-[#E4E7EE] bg-mono-0'
             }`}
           >
-            <span className={`flex h-[24px] items-center text-[10px] font-semibold leading-[12px] ${item.spot && !PLACE.slice(1).includes(item.spot) ? 'text-[#1F7A3A]' : 'text-[#5A5B61]'}`}>
-              {item.in_stock === false ? 'Nicht lieferbar' : SPOT_LABEL[item.spot || PLACE[i]]}
+            <span className={`flex h-[24px] items-center text-[10px] font-semibold leading-[12px] ${!PLACE.slice(1).includes(spotFor(item, qty, i)) ? 'text-[#1F7A3A]' : 'text-[#5A5B61]'}`}>
+              {item.in_stock === false ? 'Nicht lieferbar' : SPOT_LABEL[spotFor(item, qty, i)]}
             </span>
             <span className="flex min-h-[28px] max-w-full items-center text-[11px] font-medium leading-[14px] text-[#404042]" style={{ hyphens: 'manual' }}>
               {shopLabel(item.vendor)}
             </span>
             <span className={`mt-1 whitespace-nowrap text-[14px] font-bold leading-[1.2] tabular-nums tracking-[-0.02em] ${i === 0 ? 'text-[#1F7A3A]' : 'text-[#16171A]'}`}>
-              {formatEuro(item.price)}
+              {formatEuro(priceFor(item, qty))}
             </span>
-            <span className="mt-1 text-[10px] leading-[12px] text-[#5A5B61]">{shippingLabel(item.delivery_cost)}</span>
+            <span className="mt-1 text-[10px] leading-[12px] text-[#5A5B61]">{setShippingLabel(item, qty)}</span>
           </VendorExitLink>
         </li>
       ))}
@@ -73,6 +81,7 @@ export default function CardOffers<T extends CardOffer>({ offers, exit }: { offe
 /** List below the buttons: two more shops with full name, their true reason, price and shipping. */
 export function CardShopList<T extends CardOffer>({ offers, exit }: { offers?: T[] | null; exit: Exit<T> }) {
   const rows = listOffers(offers);
+  const qty = useQuantity();
   if (!rows.length) return null;
   return (
     <ul aria-label="Weitere Shops" className="mt-2.5 divide-y divide-[#EEF0F4] border-t border-[#EEF0F4] font-secondary">
@@ -85,13 +94,13 @@ export function CardShopList<T extends CardOffer>({ offers, exit }: { offers?: T
             <span className="min-w-0 text-left">
               <span className="block text-[13px] font-medium leading-[17px] text-[#16171A] [overflow-wrap:anywhere]">{o.vendor}</span>
               <span className="block text-[11px] font-semibold leading-[15px] text-[#1F7A3A]">
-                {SPOT_LABEL[o.spot || 'option']}
+                {SPOT_LABEL[spotFor(o, qty)]}
                 {o.spot === 'fastest' && days(o) ? <span className="block font-medium text-[#404042]">{days(o)}</span> : null}
               </span>
             </span>
             <span className="shrink-0 text-right">
-              <span className="block text-[14px] font-bold leading-[17px] tabular-nums text-[#16171A]">{formatEuro(o.price)}</span>
-              <span className="block text-[11px] leading-[15px] text-[#5A5B61]">{shippingLabel(o.delivery_cost)}</span>
+              <span className="block text-[14px] font-bold leading-[17px] tabular-nums text-[#16171A]">{formatEuro(priceFor(o, qty))}</span>
+              <span className="block text-[11px] leading-[15px] text-[#5A5B61]">{setShippingLabel(o, qty)}</span>
             </span>
           </VendorExitLink>
         </li>
