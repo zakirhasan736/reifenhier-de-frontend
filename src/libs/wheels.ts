@@ -11,6 +11,8 @@ export type WheelOffer = {
   delivery_cost?: string;
   payment_icons?: string[];
   affiliate_product_cloak_url?: string;
+  spot?: string;
+  extra?: boolean;
 };
 
 export type WheelType = 'alu' | 'stahl' | 'komplettrad';
@@ -50,6 +52,7 @@ export type WheelDetail = WheelCardData & {
   pcd?: number;
   ean?: string;
   updatedAt?: string;
+  highlight_offers?: { vendor: string; vendor_id?: string; price?: number; spot: string }[];
 };
 
 export type Facet = { value: string | number; count: number };

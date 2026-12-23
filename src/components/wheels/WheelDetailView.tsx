@@ -10,19 +10,21 @@ import WheelCard from '@/components/elements/cards/WheelCard';
 import SavingsPercentBadge from '@/components/elements/SavingsPercentBadge';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import StickyOfferBar from '@/components/productpage/StickyOfferBar';
+import HighlightOffers, { highlightLabel } from '@/components/offers/HighlightOffers';
 import { OfferVendorLogo, paymentDisplayName, resolveOfferPaymentIcons } from '@/components/offers/offerShared';
 import WheelPreview from './WheelPreview';
 import WheelImage from './WheelImage';
 import WheelPriceChart from './WheelPriceChart';
 import { buildVendorExitUrl, onVendorExitClick } from '@/libs/analytics/vendorExit';
 import { useVisitorUuid } from '@/utils/uuidContext';
-import { formatEuro, toMoneyNumber } from '@/libs/money';
+import { formatEuro, shippingCost, shippingForSort, shippingLabel } from '@/libs/money';
 import { formatSavingsPercent } from '@/libs/savings';
 import { offerDeliveryText } from '@/libs/offerDelivery';
 import { TYPE_LABEL, mm, wheelPath, wheelSizeLabel, wheelTitle, type WheelCardData, type WheelDetail, type WheelOffer } from '@/libs/wheels';
 import { wheelFaq } from './wheelFaq';
 
-const shipping = (o: WheelOffer) => toMoneyNumber(o.delivery_cost) || 0;
+/** Shipping cost; 0 when free or not stated (the text next to it says which). */
+const shipping = (o: WheelOffer) => shippingCost(o.delivery_cost) ?? 0;
 
 /** Thumbnail that removes itself when its picture fails or is AWIN's tiny "no image". */
 function Thumb({ src, active, onPick }: { src: string; active: boolean; onPick: () => void }) {
@@ -75,11 +77,15 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
         .sort((a, b) => {
           const stock = Number(a.in_stock === false) - Number(b.in_stock === false);
           if (stock) return stock;
-          return sortBy === 'total' ? a.price + shipping(a) - (b.price + shipping(b)) : a.price - b.price;
+          if (sortBy !== 'total') return a.price - b.price;
+          // shops that do not state their shipping cost come last
+          const [sa, sb] = [shippingForSort(a.delivery_cost), shippingForSort(b.delivery_cost)];
+          if ((sa == null) !== (sb == null)) return sa == null ? 1 : -1;
+          return a.price + (sa ?? 0) - (b.price + (sb ?? 0));
         }),
     [wheel.offers, sortBy]
   );
-  const best = [...wheel.offers].sort((a, b) => a.price - b.price)[0];
+  const best = [...wheel.offers].sort((a, b) => Number(a.in_stock === false) - Number(b.in_stock === false) || a.price - b.price)[0];
   const maxPrice = wheel.maxPrice || Math.max(...wheel.offers.map(o => o.price));
   const savingsLabel = wheel.offerCount > 1 ? formatSavingsPercent(wheel.minPrice, maxPrice) : null;
   const faq = wheelFaq(wheel);
@@ -211,7 +217,7 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
                   ) : null}
                   <b className="text-[#16171A]">{best.vendor}</b>
                   <span className="inline-flex items-center gap-1 rounded-full border border-[#E4E5EA] bg-white px-2 py-0.5 text-[12px]">
-                    <Truck size={13} /> {shipping(best) ? `Versand ${formatEuro(shipping(best))}` : 'Versandkostenfrei'}
+                    <Truck size={13} /> {shippingLabel(best.delivery_cost)}
                   </span>
                 </div>
                 <VendorExitLink
@@ -222,6 +228,7 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
                 >
                   <span className="truncate">Zum Angebot <span className="max-sm:hidden">bei {best.vendor}</span></span>
                 </VendorExitLink>
+                <HighlightOffers offers={wheel.offers} refs={wheel.highlight_offers} exit={o => exit(o, 'felge-detail-highlight')} />
                 <ul className="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Zahlungsmethoden">
                   {payIcons(best)}
                 </ul>
@@ -263,7 +270,7 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
         <div className="flex flex-col gap-3">
           {offers.map((o, index) => {
             const del = shipping(o);
-            const free = !del;
+            const label = highlightLabel(o, wheel.highlight_offers);
             const outOfStock = o.in_stock === false;
             const isBest = index === 0 && !outOfStock && sortBy === 'price';
             const ex = exit(o, 'felge-detail-liste');
@@ -277,6 +284,8 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
               >
                 {isBest ? (
                   <span className="absolute -top-2.5 left-4 rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold !text-white">Bester Preis</span>
+                ) : label && !outOfStock ? (
+                  <span className="absolute -top-2.5 left-4 rounded-full bg-[#1F7A3A] px-2.5 py-0.5 text-[11px] font-semibold !text-white">{label}</span>
                 ) : null}
                 <div className="grid grid-cols-2 items-center gap-x-4 gap-y-3 md:grid-cols-12 [&>*]:min-w-0">
                   <div className="col-span-1 md:col-span-2">
@@ -293,12 +302,12 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
                       {sav ? <SavingsPercentBadge label={sav} tooltipPlacement="right" /> : null}
                     </div>
                     <p className="mt-0.5 !text-[12px] !tracking-normal text-[#6B6E76]">
-                      {free ? 'Versandkostenfrei' : `${formatEuro(o.price)} + ${formatEuro(del)} = ${formatEuro(o.price + del)} (inkl. Versand)`}
+                      {del ? `${formatEuro(o.price)} + ${formatEuro(del)} = ${formatEuro(o.price + del)} (inkl. Versand)` : shippingLabel(o.delivery_cost)}
                     </p>
                   </div>
                   <ul className="col-span-2 flex flex-col gap-1.5 text-[13px] text-[#404042] md:col-span-3">
                     <li className="flex items-center gap-2"><Truck size={15} className="shrink-0 text-[#6B6E76]" /> Lieferung: {offerDeliveryText(o) || 'siehe Shop'}</li>
-                    <li className="flex items-center gap-2"><Check size={15} className="shrink-0 text-[#1F7A3A]" /> {free ? 'Versandkostenfrei' : `Versandkosten: ${formatEuro(del)}`}</li>
+                    <li className="flex items-center gap-2"><Check size={15} className="shrink-0 text-[#1F7A3A]" /> {del ? `Versandkosten: ${formatEuro(del)}` : shippingLabel(o.delivery_cost)}</li>
                   </ul>
                   <div className="col-span-2 md:col-span-2">
                     <span className="sr-only">Zahlungsmethoden:</span>
