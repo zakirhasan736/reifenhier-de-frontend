@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { cardList } from '@/libs/cardProps';
 import ProductListingsSec from '@/components/productpage/ProductListingsSec';
@@ -193,7 +194,7 @@ export default async function ProductsPage({ searchParams }: Props) {
     <>
       <section className="mx-auto max-w-6xl px-4 pt-8" aria-labelledby="server-reifen-title">
         <h1 id="server-reifen-title" className="mb-4 text-2xl font-semibold">{category || 'Reifenangebote'} im Preisvergleich</h1>
-        <p className="mb-4">Aktuelle Reifenangebote nach Modell, Größe und Händler vergleichen. Preise können sich beim Anbieter ändern.</p>
+        <p className="mb-4">Aktuelle Reifenangebote nach Modell, Größe und Händler vergleichen. Preise können sich beim Anbieter ändern. <Link href="/reifenpreisvergleich#rangfolge" className="underline underline-offset-2">So vergleichen wir</Link></p>
         <ListingShowcase
           products={showcaseProducts.length ? showcaseProducts : (initialProducts as unknown as Array<Record<string, unknown>>)}
         />

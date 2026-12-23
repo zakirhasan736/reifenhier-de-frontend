@@ -49,7 +49,7 @@ import {
   onVendorExitClick,
 } from '@/libs/analytics/vendorExit';
 import { trackProductInterest } from '@/libs/push/priceAlerts';
-import { formatEuro, shippingCost, shippingLabel, toMoneyNumber } from '@/libs/money';
+import { bestTotalOffer, formatEuro, shippingCost, shippingForSort, shippingLabel, toMoneyNumber } from '@/libs/money';
 import PriceAlertToggle from '@/components/productpage/PriceAlertToggle';
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import { OfferVendorLogo, paymentDisplayName, resolveOfferPaymentIcons } from '@/components/offers/offerShared';
@@ -443,6 +443,7 @@ const ProductSinglepage: React.FC<ProductProps> = ({
   const productSavings = formatSavingsPercent(cheapPrice, expensivePrice);
   const showStrikePrice = expensivePrice > cheapPrice && cheapPrice > 0;
   const offerCount = Array.isArray(product.offers) ? product.offers.length : 0;
+  const bestTotal = bestTotalOffer((product.offers || []) as Offer[]);
 
   const handleToggleWishlist = async () => {
     try {
@@ -1337,6 +1338,9 @@ const shareImage = !rawShareImage
                       Vertrauenswürdige Marken und täglich die niedrigsten Preise!
                       {offerCount > 0 ? ` ${offerCount} ${offerCount === 1 ? 'Angebot' : 'Angebote'}.` : ''}
                     </p>
+                    <Link href="/reifenpreisvergleich#rangfolge" prefetch={false} className="mt-1 inline-block text-[13px] text-[#5A5B61] underline underline-offset-2">
+                      So vergleichen wir
+                    </Link>
                   </div>
                   <div className="offer-vendor-navigator flex flex-wrap items-center gap-3">
                     <a href="#eu-reifenlabel" className="text-[13px] font-semibold text-primary-100 hover:underline">
@@ -1371,9 +1375,9 @@ const shareImage = !rawShareImage
                       const stock = Number(a.in_stock === false) - Number(b.in_stock === false);
                       if (stock !== 0) return stock;
                       const priceA = parseMoneyEU(a.price);
-                      const deliveryA = shippingCost(a.delivery_cost);
+                      const deliveryA = shippingForSort(a.delivery_cost);
                       const priceB = parseMoneyEU(b.price);
-                      const deliveryB = shippingCost(b.delivery_cost);
+                      const deliveryB = shippingForSort(b.delivery_cost);
                       // unknown shipping: no honest total, so these come last
                       if (sortBy === 'priceWithDelivery' && (deliveryA == null) !== (deliveryB == null)) return deliveryA == null ? 1 : -1;
                       const valA = sortBy === 'priceWithDelivery' ? priceA + (deliveryA ?? 0) : priceA;
@@ -1424,6 +1428,11 @@ const shareImage = !rawShareImage
                               Bester Preis
                             </span>
                           )}
+                          {offer === bestTotal && (
+                            <span className="absolute -top-2.5 left-4 rounded-full bg-[#1F7A3A] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                              Bester Gesamtpreis inkl. Versand
+                            </span>
+                          )}
                           <div className="offer-product-card-inner grid grid-cols-2 md:grid-cols-12 items-center gap-x-4 gap-y-3">
                             {/* Vendor */}
                             <div className="vendor-box col-span-1 md:col-span-2">
@@ -1450,8 +1459,7 @@ const shareImage = !rawShareImage
                                   shippingLabel(offer.delivery_cost)
                                 ) : (
                                   <>
-                                    {formatEUR(price)} + {formatEUR(delivery)} = {formatEUR(total)}{' '}
-                                    <span className="whitespace-nowrap">(inklusive Versandkosten)</span>
+                                    <span className="whitespace-nowrap">{formatEUR(total)} inkl. Versand</span>
                                   </>
                                 )}
                               </p>
