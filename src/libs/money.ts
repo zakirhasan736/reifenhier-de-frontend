@@ -53,7 +53,8 @@ export function shippingLabel(value: unknown): string {
 export const SPOT_LABEL: Record<string, string> = {
   best_price: 'Bester Preis',
   best_total: 'Bester Gesamtpreis',
-  second_price: 'Zweitgünstigster Preis',
+  second_price: 'Zweitbester Preis',
+  third_price: 'Drittbester Preis',
   option: 'Weitere gute Option',
   fastest: 'Schnellste Lieferung',
 };
