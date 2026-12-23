@@ -14,6 +14,7 @@ import HighlightOffers, { highlightLabel } from '@/components/offers/HighlightOf
 import { OfferVendorLogo, paymentDisplayName, resolveOfferPaymentIcons } from '@/components/offers/offerShared';
 import BuyTimingBox from '@/components/elements/BuyTimingBox';
 import { bestSet, setTotal } from '@/libs/setPrice';
+import WheelTyreSet from '@/components/wheels/WheelTyreSet';
 import WheelPreview from './WheelPreview';
 import WheelImage from './WheelImage';
 import WheelPriceChart from './WheelPriceChart';
@@ -345,6 +346,8 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
         </div>
         <p className="mt-3 text-[12px] text-[#6B6E76]">Preise und Verfügbarkeit laut Händler-Produktdaten, täglich aktualisiert; beim Shop können sie abweichen. Reifexa erhält bei einem Kauf eine Provision – der Preis für Sie bleibt gleich.</p>
       </section>
+
+      <WheelTyreSet wheel={wheel} />
 
       {/* price history */}
       <section id="preisverlauf" className="rounded-[22px] border border-[#E9ECF3] bg-mono-0 p-4 md:p-6">

@@ -1,6 +1,7 @@
 import AboutUs from '@/components/homepage/AboutUs';
 import BannerSection from '@/components/homepage/Banner';
 import BrandCategory from '@/components/homepage/BrandCategory';
+import MyCarBox from '@/components/homepage/MyCarBox';
 import FaqSection from '@/components/homepage/Faq';
 import FeaturedProducts from '@/components/homepage/FeaturedProducts';
 import HowItWorks from '@/components/homepage/HowItWorks';
@@ -26,6 +27,7 @@ const HomePageMain = async () => {
   return (
     <div className="home-page-main-wrapper">
       <BannerSection season={featured.category} />
+      <MyCarBox />
       {cheapest ? <CheapestTyres category={cheapest.category} products={cheapest.products} /> : null}
       <FeaturedProducts
         products={featured.products}
