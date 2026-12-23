@@ -11,7 +11,7 @@ import { uniqKeywords } from '@/libs/seo/keywords';
 export const revalidate = 3600;
 
 const PAGE_URL = `${SITE_URL}/felgenrechner`;
-const TITLE = 'Felgenrechner: Einpresstiefe (ET), Felgenbreite & Plusgrößen berechnen | Reifexa';
+const TITLE = 'Felgenrechner: Einpresstiefe (ET) & Breite prüfen | Reifexa';
 const DESCRIPTION =
   'Felgen- und Reifenrechner: Serienrad mit neuer Rad-Reifen-Kombination vergleichen – Einpresstiefe, Spurplatten, Abstand zu Kotflügel und Federbein, Tacho und passende Plus- und Minusgrößen mit Preisen.';
 
