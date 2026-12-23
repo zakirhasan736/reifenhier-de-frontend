@@ -566,7 +566,8 @@ function SectionRows({
 }
 
 /* ---------- main ---------- */
-export default function WheelFitmentCalculator({ prices = {} }: { prices?: Record<string, SizePrice> }) {
+/** `compact` (inside articles): two wheels, drawing and fit check only – the full tool lives on /felgenrechner. */
+export default function WheelFitmentCalculator({ prices = {}, compact = false }: { prices?: Record<string, SizePrice>; compact?: boolean }) {
   const [wheels, setWheels] = useState<Wheel[]>(DEFAULTS);
   const [clearance, setClearance] = useState<ClearanceInput>(DEFAULT_CLEARANCE);
   const [showClearance, setShowClearance] = useState(false);
@@ -574,16 +575,18 @@ export default function WheelFitmentCalculator({ prices = {} }: { prices?: Recor
 
   // Restore a shared setup from ?r=… once on mount.
   useEffect(() => {
+    if (compact) return;
     try {
       const fromUrl = decode(new URLSearchParams(window.location.search).get('r'));
       if (fromUrl) setWheels(fromUrl);
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [compact]);
 
   // Keep the URL shareable without adding history entries.
   useEffect(() => {
+    if (compact) return; // article URLs stay clean
     try {
       const url = new URL(window.location.href);
       url.searchParams.set('r', encode(wheels));
@@ -591,7 +594,7 @@ export default function WheelFitmentCalculator({ prices = {} }: { prices?: Recor
     } catch {
       /* ignore */
     }
-  }, [wheels]);
+  }, [wheels, compact]);
 
   const setWheel = (i: number, w: Wheel) => setWheels(prev => prev.map((x, j) => (j === i ? w : x)));
   const comparisons = wheels.slice(1).map(w => compareWheels(wheels[0], w, clearance));
@@ -617,7 +620,7 @@ export default function WheelFitmentCalculator({ prices = {} }: { prices?: Recor
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className={`grid gap-3 md:grid-cols-2 ${compact ? '' : 'xl:grid-cols-3'}`}>
         {wheels.map((w, i) => (
           <WheelCard
             key={i}
@@ -627,7 +630,7 @@ export default function WheelFitmentCalculator({ prices = {} }: { prices?: Recor
             onRemove={i === 2 ? () => setWheels(prev => prev.slice(0, 2)) : undefined}
           />
         ))}
-        {wheels.length < 3 ? (
+        {!compact && wheels.length < 3 ? (
           <button
             type="button"
             onClick={() => setWheels(prev => [...prev, { ...prev[1] }])}
@@ -657,9 +660,15 @@ export default function WheelFitmentCalculator({ prices = {} }: { prices?: Recor
             Spurplatten entfernen
           </button>
         ) : null}
-        <button type="button" onClick={share} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#F2F4F8] px-3.5 py-2 text-[13.5px] font-semibold text-[#16171A]">
-          <Share2 size={15} /> {copied ? 'Link kopiert' : 'Ergebnis teilen'}
-        </button>
+        {compact ? (
+          <Link href={`/felgenrechner?r=${encode(wheels)}`} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-primary-100 px-3.5 py-2 text-[13.5px] font-semibold !text-mono-0 no-underline">
+            Alle Details im Felgenrechner <ArrowRight size={15} />
+          </Link>
+        ) : (
+          <button type="button" onClick={share} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#F2F4F8] px-3.5 py-2 text-[13.5px] font-semibold text-[#16171A]">
+            <Share2 size={15} /> {copied ? 'Link kopiert' : 'Ergebnis teilen'}
+          </button>
+        )}
       </div>
 
       {showClearance ? (
@@ -684,7 +693,7 @@ export default function WheelFitmentCalculator({ prices = {} }: { prices?: Recor
         </div>
       ) : null}
 
-      <div className="grid gap-3 lg:grid-cols-[1.15fr_1fr]">
+      <div className={`grid gap-3 ${compact ? '' : 'lg:grid-cols-[1.15fr_1fr]'}`}>
         <section className="min-w-0 rounded-[18px] border border-[#E9ECF3] bg-mono-0 p-4 md:p-5">
           <h2 className="text-[20px] font-semibold text-[#16171A]">So sitzt das Rad im Radkasten</h2>
           <p className="mb-3 mt-1 text-[13px] text-[#6B6E76]">
@@ -699,11 +708,11 @@ export default function WheelFitmentCalculator({ prices = {} }: { prices?: Recor
         </div>
       </div>
 
-      <SizeGrid base={wheels[0]} selected={wheels} prices={prices} onPick={pick} />
+      {compact ? null : <SizeGrid base={wheels[0]} selected={wheels} prices={prices} onPick={pick} />}
 
-      <CompareTable wheels={wheels} />
+      {compact ? null : <CompareTable wheels={wheels} />}
 
-      {wheels.slice(1).map((w, i) => {
+      {(compact ? [] : wheels.slice(1)).map((w, i) => {
         const effects = sizeChangeEffects(wheels[0], w);
         if (!effects.length) return null;
         return (

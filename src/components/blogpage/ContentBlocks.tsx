@@ -4,6 +4,7 @@ import type { ContentBlock } from '@/libs/blogs/mongo'
 import TyrePriceCalculator from '@/components/blogpage/TyrePriceCalculator'
 import TyrePressureColdCalculator from '@/components/blogpage/TyrePressureColdCalculator'
 import BrakingDistanceCalculator from '@/components/blogpage/BrakingDistanceCalculator'
+import WheelFitmentCalculator from '@/components/seo/WheelFitmentCalculator'
 import { headingId, normalizeBlockHeadings } from '@/libs/blogs/format'
 
 /**
@@ -71,6 +72,7 @@ function Block({ block, known }: { block: ContentBlock; known?: Set<string> }) {
     if (block.widget === 'reifen-preisrechner') return <TyrePriceCalculator />
     if (block.widget === 'reifendruck-rechner') return <TyrePressureColdCalculator />
     if (block.widget === 'bremsweg-rechner') return <BrakingDistanceCalculator />
+    if (block.widget === 'felgen-rechner') return <div className="my-6"><WheelFitmentCalculator compact /></div>
     return null
   }
 
