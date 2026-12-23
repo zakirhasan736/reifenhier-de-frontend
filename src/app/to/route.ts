@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { captureServer } from '@/libs/serverSentry'
+import { exitGateHtml, needsExitGate } from '@/libs/analytics/exitGate'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -62,6 +63,18 @@ async function bounce(req: NextRequest, method: 'GET' | 'POST') {
 
   if (!token) {
     return NextResponse.redirect(new URL('/produkte', req.url), 302)
+  }
+
+  // Not clicked in a browser (bot, link checker): no AWIN address, no logged click.
+  if (needsExitGate(method, url.searchParams)) {
+    return new NextResponse(exitGateHtml(url.pathname + url.search), {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+      },
+    })
   }
 
   params.delete('t')
