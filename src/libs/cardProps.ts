@@ -18,7 +18,7 @@ const CARD_FIELDS = [
   'fuel_class', 'wet_grip', 'noise_class', 'in_stock', 'total_offers', 'width', 'height', 'diameter',
   'lastIndex', 'speedIndex', 'ean', 'tyre_label_info', 'price_trend',
 ] as const;
-const OFFER_FIELDS = ['vendor', 'vendor_id', 'price', 'affiliate_product_cloak_url', 'in_stock', 'delivery_cost', 'spot'] as const;
+const OFFER_FIELDS = ['vendor', 'vendor_id', 'price', 'affiliate_product_cloak_url', 'in_stock', 'delivery_cost'] as const;
 
 const num = (v: unknown) => {
   const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(',', '.'));
@@ -31,10 +31,9 @@ export function cardProps<T extends Record<string, unknown>>(p: T): T {
   for (const k of CARD_FIELDS) if (p[k] !== undefined && p[k] !== null) out[k] = p[k];
   const offers = Array.isArray(p.offers) ? (p.offers as Record<string, unknown>[]) : [];
   if (offers.length) {
-    // The API already picked and labelled the 3 card offers (spot): keep its order.
-    const picked = offers.some(o => o?.spot);
-    out.offers = (picked ? [...offers] : [...offers]
-      .sort((a, b) => Number(a?.in_stock === false) - Number(b?.in_stock === false) || num(a?.price) - num(b?.price)))
+    // The card shows the three cheapest shops, always in price order.
+    out.offers = [...offers]
+      .sort((a, b) => Number(a?.in_stock === false) - Number(b?.in_stock === false) || num(a?.price) - num(b?.price))
       .slice(0, 3)
       .map(o => {
         const slim: Record<string, unknown> = {};

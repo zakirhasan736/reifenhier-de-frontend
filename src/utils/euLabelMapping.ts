@@ -31,7 +31,7 @@ export function getFuelEfficiencyMeta(grade?: string) {
    case 'C':
     return {
       text: 'Standard Economy',
-      textDE: 'Standardverbrauch',
+      textDE: 'Normaler Verbrauch',
       color: '#FFC300',
       bg: '#fff7db',
     };
@@ -79,7 +79,7 @@ export function getWetGripMeta(grade?: string) {
    default: // D / E
     return {
       text: 'Standard Safety',
-      textDE: 'Standardicherheit',
+      textDE: 'Einfache Haftung',
       color: '#87c2ea',
       bg: '#f1f7fd',
     };

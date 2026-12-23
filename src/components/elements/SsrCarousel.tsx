@@ -192,6 +192,8 @@ export default function SsrCarousel({
   if (items.length === 0) return null;
 
   const showArrows = pages > 1 || items.length > 1;
+  // Phones swipe (the next card peeks in, dots below); an arrow would cover the price.
+  const arrowCls = variant === 'products' ? `${ARROW} max-md:!hidden` : ARROW;
   const containerArrows = arrowAlign === 'container';
   const arrowInset = fullBleed
     ? 'left-2 sm:left-4 lg:left-6'
@@ -208,8 +210,8 @@ export default function SsrCarousel({
         onClick={() => scrollBySlides(-1)}
         className={
           containerArrows
-            ? `${ARROW} pointer-events-auto absolute top-[38%] left-0 z-30 -translate-x-1/2 -translate-y-1/2`
-            : `${ARROW} absolute top-[42%] z-30 -translate-y-1/2 ${arrowInset}`
+            ? `${arrowCls} pointer-events-auto absolute top-[38%] left-0 z-30 -translate-x-1/2 -translate-y-1/2`
+            : `${arrowCls} absolute top-[42%] z-30 -translate-y-1/2 ${arrowInset}`
         }
       >
         <ChevronLeft size={18} strokeWidth={2.5} />
@@ -220,8 +222,8 @@ export default function SsrCarousel({
         onClick={() => scrollBySlides(1)}
         className={
           containerArrows
-            ? `${ARROW} pointer-events-auto absolute top-[38%] right-0 z-30 translate-x-1/2 -translate-y-1/2`
-            : `${ARROW} absolute top-[42%] z-30 -translate-y-1/2 ${arrowInsetRight}`
+            ? `${arrowCls} pointer-events-auto absolute top-[38%] right-0 z-30 translate-x-1/2 -translate-y-1/2`
+            : `${arrowCls} absolute top-[42%] z-30 -translate-y-1/2 ${arrowInsetRight}`
         }
       >
         <ChevronRight size={18} strokeWidth={2.5} />

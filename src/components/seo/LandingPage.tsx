@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { cardProps } from '@/libs/cardProps';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import ProductCard from '@/components/elements/cards/ProductCard';
 import { productCanonicalUrl, SITE_URL } from '@/libs/seo/site';
 import type { ListProduct } from '@/libs/seo/landingData';
@@ -20,7 +20,6 @@ type Props = {
   faqs: Faq[];
   linkGroups: LinkGroup[];
   moreHref?: string; // full filter view
-  highlight?: ReactNode; // shown between intro and offers
 };
 
 function productLabel(p: ListProduct) {
@@ -37,7 +36,6 @@ export default function LandingPage({
   faqs,
   linkGroups,
   moreHref,
-  highlight,
 }: Props) {
   const url = `${SITE_URL}${path}`;
 
@@ -55,8 +53,6 @@ export default function LandingPage({
           ))}
         </div>
       </section>
-
-      {highlight}
 
       <section className="custom-container" aria-labelledby="angebote-title">
         <div className="flex items-end justify-between gap-4 mb-4">

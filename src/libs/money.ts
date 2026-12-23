@@ -58,6 +58,16 @@ export const SPOT_LABEL: Record<string, string> = {
   fastest: 'Schnellste Lieferung',
 };
 
+/** Shop names as people know them; the soft hyphen lets long names break in narrow columns. */
+export function shopLabel(vendor: unknown): string {
+  const v = String(vendor || '').trim();
+  if (/^reifen DE$/i.test(v)) return 'reifen.de';
+  return v
+    .replace(/ (?:DE|EU)$/, '')
+    .replace(/^Reifentiefpreis/, 'Reifen\u00ADtiefpreis')
+    .replace(/^ReifenDirekt/, 'Reifen\u00ADDirekt');
+}
+
 /** For sorting by price + shipping. Free from n tyres sorts as free (sets are the usual order); unknown = null. */
 export function shippingForSort(value: unknown): number | null {
   return freeFrom(value) ? 0 : shippingCost(value);
