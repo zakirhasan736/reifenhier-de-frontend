@@ -9,6 +9,7 @@ import { fetchLandings, type LandingSize } from '@/libs/seo/landingData';
 import { brandPath, sizePath, SEASONS } from '@/libs/seo/landing';
 import { SITE_VIDEOS, videoPath } from '@/libs/seo/videos';
 import { fetchPriceDrops, modelName } from '@/libs/priceDrops';
+import { fetchPriceIndex, pressText } from '@/libs/priceIndex';
 import { latestArticles } from '@/libs/blogs/feedItems';
 
 const euro = (n: number) => (n > 0 ? `${n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : '');
@@ -34,10 +35,11 @@ function faqs(landings: Landings): [string, string][] {
 }
 
 export async function buildLlms(full: boolean): Promise<string> {
-  const [landings, articles, drops] = await Promise.all([
+  const [landings, articles, drops, priceIndex] = await Promise.all([
     fetchLandings(),
     latestArticles(full ? 40 : 12).catch(() => []),
     fetchPriceDrops(undefined, full ? 12 : 5),
+    fetchPriceIndex(),
   ]);
   const sizes = [...landings.sizes].sort((a, b) => b.count - a.count);
   const brands = [...landings.brands].sort((a, b) => b.count - a.count);
@@ -72,6 +74,11 @@ export async function buildLlms(full: boolean): Promise<string> {
   L.push(`- Site search: ${SITE_URL}/produkte?q={Suchbegriff}`);
   L.push('- MCP connector (live prices as tools for Claude, ChatGPT, Cursor …): https://api.reifexa.de/mcp — Streamable HTTP, no auth, read-only. Setup: ' + `${SITE_URL}/ki-assistent`);
   L.push('');
+  if (priceIndex) {
+    L.push('## Reifenpreise: Entwicklung in Deutschland');
+    L.push(`${pressText(priceIndex)} Wöchentlich aktualisiert, CC BY 4.0: ${SITE_URL}/reifen-preisindex · CSV: ${SITE_URL}/reifen-preisindex/daten.csv`);
+    L.push('');
+  }
   if (drops) {
     L.push(`## Price drops (${drops.category}, lower than 30 days ago, checked ${drops.checked_at.slice(0, 10)})`);
     for (const d of drops.drops) L.push(`- [${modelName(d)} ${d.size}](${SITE_URL}/produkte/${encodeURIComponent(d.slug)}): ${euro(d.now)}, 30 days ago ${euro(d.before)} (${d.percent} % less), shop: ${d.vendor}`);
