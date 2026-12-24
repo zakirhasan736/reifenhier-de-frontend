@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/reifen', changeFrequency: 'daily', priority: 0.8 },
     { path: '/reifengroessen-rechner', changeFrequency: 'monthly', priority: 0.75 },
     { path: '/felgenrechner', changeFrequency: 'monthly', priority: 0.75 },
+    { path: '/reifenalter', changeFrequency: 'monthly', priority: 0.75 },
     // only when there are numbers (without them the page is noindex)
     ...((await fetchPriceIndex()) ? [{ path: '/reifen-preisindex', changeFrequency: 'weekly' as const, priority: 0.8 }] : []),
     { path: '/marken', changeFrequency: 'weekly', priority: 0.7 },

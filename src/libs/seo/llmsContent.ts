@@ -29,6 +29,7 @@ function faqs(landings: Landings): [string, string][] {
   list.push(
     ['Welche Reifen sind im Winter erlaubt?', `Bei Schnee, Eis und Glätte nur Reifen mit Alpine-Symbol (Berg mit Schneeflocke); M+S allein reicht seit dem 1. Oktober 2024 nicht mehr: ${SITE_URL}/artikel/winterreifenpflicht-2026-alpine-symbol-bussgeld`],
     ['Welche Felge passt auf mein Auto?', `Lochkreis, Einpresstiefe, Mittenloch, Breite und Durchmesser müssen passen; maßgeblich sind Fahrzeugpapiere und Gutachten. Rechner: ${SITE_URL}/felgenrechner`],
+    ['Wie alt sind meine Reifen?', `Die letzten vier Ziffern der DOT-Nummer sind Woche und Jahr (2324 = Woche 23 in 2024). Rechner und Höchstalter je Reifenart: ${SITE_URL}/reifenalter`],
     ['Kostet Reifexa etwas?', 'Nein. Der Vergleich ist kostenlos und ohne Konto. Reifexa erhält vom Shop eventuell eine Provision; der Preis bleibt gleich.']
   );
   return list;

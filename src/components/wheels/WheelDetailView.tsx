@@ -346,6 +346,8 @@ export default function WheelDetailView({ wheel, variants, similar }: { wheel: W
         <p className="mt-3 text-[12px] text-[#6B6E76]">Preise und Verfügbarkeit laut Händler-Produktdaten, täglich aktualisiert; beim Shop können sie abweichen. Reifexa erhält bei einem Kauf eine Provision – der Preis für Sie bleibt gleich.</p>
       </section>
 
+      <WheelTyreSet wheel={wheel} />
+
       {/* price history */}
       <section id="preisverlauf" className="rounded-[22px] border border-[#E9ECF3] bg-mono-0 p-4 md:p-6">
         <h2 className="mb-3 font-primary text-[22px] font-semibold text-[#16171A]">Preisentwicklung {title}</h2>

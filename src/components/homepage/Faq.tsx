@@ -8,7 +8,17 @@ interface FAQ {
   _id: string;
   question: string;
   answer: string;
+  link?: { href: string; label: string };
 }
+
+/** Questions people ask before they buy, each with a page that goes deeper. Shown after the ones from the admin area. */
+const MORE_FAQS: (FAQ & { same: RegExp })[] = [
+  { _id: 'alter', same: /reifenalter|wie alt|dot/i, question: 'Wie alt sind meine Reifen?', answer: 'Die letzten vier Ziffern der DOT-Nummer auf der Reifenseite sind Woche und Jahr: 2324 bedeutet Woche 23 im Jahr 2024.', link: { href: '/reifenalter', label: 'Alter prüfen' } },
+  { _id: 'groesse', same: /205\/55|größe.*(finde|bedeut)|(finde|bedeut).*größe/i, question: 'Was bedeutet 205/55 R16?', answer: 'Der Reifen ist 205 Millimeter breit, die Seite ist 55 Prozent davon hoch, und er passt auf eine 16-Zoll-Felge. Ihre erlaubten Größen stehen in den Fahrzeugpapieren.', link: { href: '/reifengroessen-rechner', label: 'Größen vergleichen' } },
+  { _id: 'preise', same: /teurer|günstigsten kauf|preisentwicklung/i, question: 'Werden Reifen gerade teurer oder günstiger?', answer: 'Das zeigt unser Preisindex. Wir berechnen ihn jede Woche aus den günstigsten Preisen unserer Partnershops.', link: { href: '/reifen-preisindex', label: 'Preisindex ansehen' } },
+  { _id: 'felge', same: /felge/i, question: 'Welche Felge passt auf mein Auto?', answer: 'Lochkreis, Einpresstiefe, Mittenloch, Breite und Durchmesser müssen passen. Entscheidend sind die Fahrzeugpapiere und das Gutachten der Felge.', link: { href: '/felgenrechner', label: 'Felge prüfen' } },
+  { _id: 'geld', same: /verdien|provision|kostenlos|kostet reifexa/i, question: 'Wie verdient Reifexa Geld?', answer: 'Kaufen Sie über einen Link bei uns, zahlt der Shop uns eine Provision. Ihr Preis bleibt gleich, und die Provision ändert die Reihenfolge der Angebote nicht.', link: { href: '/reifenpreisvergleich#rangfolge', label: 'So wählen wir Angebote aus' } },
+];
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
 
@@ -28,7 +38,8 @@ async function getFaqs(): Promise<FAQ[]> {
 }
 
 const FaqSection = async () => {
-  const faqs = await getFaqs();
+  const own = await getFaqs();
+  const faqs: FAQ[] = [...own, ...MORE_FAQS.filter(m => !own.some(f => m.same.test(f.question)))];
 
   const faqJsonLd =
     faqs.length > 0
@@ -121,6 +132,7 @@ const FaqSection = async () => {
                       <p className="md:!text-[16px] !text-[14px] font-secondary !leading-[165%] text-[#5B5D63]">
                         {faq.answer}
                       </p>
+                      {faq.link ? <Link href={faq.link.href} className="mt-2 inline-block text-[15px] font-semibold !text-primary-100 underline">{faq.link.label}</Link> : null}
                     </div>
                   </details>
                 ))

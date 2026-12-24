@@ -35,14 +35,14 @@ export default async function PriceIndexPage() {
   const crumbs = [{ name: 'Startseite', url: SITE_URL }, { name: 'Reifen-Preisindex', url: URL }];
   if (!index) {
     return (
-      <main>
+      <div>
         <Breadcrumbs crumbs={crumbs} />
         <div className="custom-container py-12">
           <h1 className="text-[30px] font-semibold text-[#16171A]">Reifen-Preisindex</h1>
           <p className="mt-3 text-[16px] text-[#404042]">Die Zahlen werden gerade berechnet. Bitte schauen Sie später noch einmal vorbei.</p>
           <Link href="/produkte" className="mt-5 inline-block font-semibold !text-primary-100 underline">Aktuelle Reifenpreise vergleichen</Link>
         </div>
-      </main>
+      </div>
     );
   }
   const facts = INDEX_SEASONS.map(s => seasonFacts(index, s.name)).filter((f): f is SeasonFacts => !!f);
@@ -61,7 +61,7 @@ export default async function PriceIndexPage() {
   const seasonSlug = (name: string) => SEASONS.find(s => s.category === name)?.slug;
 
   return (
-    <main className="bg-[#F6F8FC] pb-14">
+    <div className="bg-[#F6F8FC] pb-14">
       <Breadcrumbs crumbs={crumbs} />
       <div className="custom-container flex flex-col gap-6 pt-4">
         <header>
@@ -170,6 +170,6 @@ export default async function PriceIndexPage() {
         variableMeasured: INDEX_SEASONS.map(s => `Preisindex ${s.name}`),
         distribution: [{ '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${URL}/daten.csv` }],
       }} />
-    </main>
+    </div>
   );
 }
