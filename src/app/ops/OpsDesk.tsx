@@ -8,14 +8,16 @@ import ConversionPanel from './ConversionPanel';
 import AwinComparePanel from './AwinComparePanel';
 import ReviewsPanel from './ReviewsPanel';
 import CarPhotosPanel from './CarPhotosPanel';
+import SubscribersPanel from './SubscribersPanel';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.reifexa.de').replace(/\/$/, '');
 const TOKEN_KEY = 'rx_ops_token';
 
 type Preset = 'today' | 'yesterday' | 'last7' | 'last28' | 'custom';
-type Tab = 'overview' | 'transactions' | 'auto-api' | 'tracking' | 'reviews' | 'car-photos' | 'homepage' | 'jobs';
+type Tab = 'overview' | 'subscribers' | 'transactions' | 'auto-api' | 'tracking' | 'reviews' | 'car-photos' | 'homepage' | 'jobs';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'subscribers', label: 'Subscribers' },
   { id: 'transactions', label: 'Transactions' },
   { id: 'auto-api', label: 'Auto-API' },
   { id: 'tracking', label: 'Tracking' },
@@ -608,7 +610,7 @@ export default function OpsDesk() {
               </button>
             ))}
           </div>
-          {tab !== 'homepage' && tab !== 'jobs' && tab !== 'tracking' && tab !== 'reviews' && tab !== 'car-photos' ? (
+          {tab !== 'homepage' && tab !== 'jobs' && tab !== 'tracking' && tab !== 'reviews' && tab !== 'car-photos' && tab !== 'subscribers' ? (
             <RangeBar preset={preset} from={from} to={to} onPreset={setPreset} onFrom={setFrom} onTo={setTo} />
           ) : null}
         </div>
@@ -685,6 +687,8 @@ export default function OpsDesk() {
             </div>
           </section>
         )}
+
+        {(tab === 'overview' || tab === 'subscribers') && <SubscribersPanel api={API} token={token} />}
 
         {tab === 'transactions' && series && (
           <section className="mt-5">
