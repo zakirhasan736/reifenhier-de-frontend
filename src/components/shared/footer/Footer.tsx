@@ -17,6 +17,7 @@ const Footer: React.FC = () => {
   const pathname = usePathname() || '/';
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
 
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
@@ -43,8 +44,10 @@ const handleSubmit = async (e: React.FormEvent) => {
 
     if (data.success) {
       toast.success(
-        'Danke! Sie haben unseren Newsletter erfolgreich abonniert 🎉'
+        data.message || 'Fast fertig: Bitte bestätigen Sie den Link in unserer E-Mail.',
+        { duration: 8000 }
       );
+      setSent(true);
       setEmail('');
     } else {
       toast.error(data.message || 'Fehler beim Abonnieren.');
@@ -74,13 +77,13 @@ const handleSubmit = async (e: React.FormEvent) => {
                     <Mail size={14} /> Newsletter
                   </span>
                   <h2 className="mt-4 font-primary text-[26px] font-bold leading-[118%] tracking-[-0.01em] md:text-[34px]">
-                    Abonnieren Sie unseren Newsletter
+                    Reifen, die gerade günstiger sind, per E‑Mail
                   </h2>
                   <p className="mt-3 max-w-[520px] font-secondary !text-[15px] !leading-[160%] !tracking-normal opacity-85 md:!text-[17px]">
-                    Bleiben Sie auf dem Laufenden mit exklusiven Angeboten
+                    Jede Woche die gefallenen Preise, einmal im Monat der Überblick. Mit Ihrer Reifengröße ganz oben.
                   </p>
                   <ul className="mt-5 flex flex-wrap gap-2">
-                    {['Preis-Tipps zur Saison', 'Neue Reifentests', 'Kein Spam'].map(t => (
+                    {['Gefallene Preise', 'Beliebte Reifen', 'Jederzeit abbestellbar'].map(t => (
                       <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-[13px] ring-1 ring-white/15">
                         <Check size={14} strokeWidth={3} /> {t}
                       </li>
@@ -118,8 +121,10 @@ const handleSubmit = async (e: React.FormEvent) => {
                   <p className="sl-white mt-3 flex items-start gap-2 px-1 !text-[12.5px] !leading-[150%] !tracking-normal opacity-75">
                     <ShieldCheck size={15} className="mt-[1px] shrink-0" />
                     <span>
-                      Mit dem Abonnieren akzeptieren Sie unsere{' '}
-                      <Link href="/impressum-datenschutz" className="underline underline-offset-2">Datenschutzerklärung</Link>.
+                      {sent && <strong className="mb-1 block">Fast fertig: Bitte bestätigen Sie den Link in unserer E-Mail. Schauen Sie auch im Spam-Ordner nach.</strong>}
+                      Mit „Abonnieren“ bestellen Sie unsere E-Mails mit Reifen- und Felgenangeboten (wöchentlich und monatlich). Abmelden geht
+                      jederzeit über den Link in jeder E-Mail. Mehr in der{' '}
+                      <Link href="/impressum-datenschutz#newsletter" className="underline underline-offset-2">Datenschutzerklärung</Link>.
                     </span>
                   </p>
                 </div>

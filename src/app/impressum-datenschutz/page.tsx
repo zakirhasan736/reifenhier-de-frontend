@@ -301,9 +301,16 @@ const PrivacyPolicy: React.FC = () => {
             Newsletter und elektronische Benachrichtigungen
           </h2>
           <p className="mt-2">
-            Versand nur mit Einwilligung oder gesetzlicher Erlaubnis.
-            Austragungen werden protokolliert. Abmeldung jederzeit über Link in
-            der E‑Mail möglich.
+            Den Newsletter mit Reifen- und Felgenangeboten (wöchentlich und
+            monatlich) senden wir nur mit Ihrer Einwilligung. Nach der Anmeldung
+            bekommen Sie eine E‑Mail mit einem Bestätigungslink (Double-Opt-in).
+            Anmeldungen ohne Bestätigung löschen wir nach 30 Tagen. Zum Nachweis
+            speichern wir E‑Mail-Adresse, IP‑Adresse, Text der Einwilligung und
+            die Zeitpunkte von Anmeldung und Bestätigung. Freiwillig können Sie
+            Häufigkeit und Reifengröße angeben. Öffnungen und Klicks einzelner
+            Empfänger werten wir nicht aus. Sie können sich jederzeit über den
+            Link in jeder E‑Mail abmelden. Für den Versand nutzen wir einen
+            E‑Mail-Dienstleister.
           </p>
         </section>
 

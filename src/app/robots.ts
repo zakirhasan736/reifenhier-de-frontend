@@ -11,6 +11,7 @@ const privatePaths = [
   '/admin-alerts',
   '/favoriten',
   '/unsubscribe',
+  '/newsletter',
   '/server/',
   '/private/',
   '/checkout/',
