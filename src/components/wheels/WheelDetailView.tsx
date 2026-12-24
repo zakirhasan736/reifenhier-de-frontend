@@ -14,7 +14,6 @@ import HighlightOffers, { highlightLabel } from '@/components/offers/HighlightOf
 import { OfferVendorLogo, paymentDisplayName, resolveOfferPaymentIcons } from '@/components/offers/offerShared';
 import BuyTimingBox from '@/components/elements/BuyTimingBox';
 import { bestSet, setTotal } from '@/libs/setPrice';
-import WheelTyreSet from '@/components/wheels/WheelTyreSet';
 import WheelPreview from './WheelPreview';
 import WheelImage from './WheelImage';
 import WheelPriceChart from './WheelPriceChart';
