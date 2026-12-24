@@ -155,10 +155,8 @@ export default function SubscribersPanel({ api, token }: { api: string; token: s
           <ul className="mt-4 grid gap-2.5 md:hidden">
             {data.rows.map(r => (
               <li key={r.id} className="rounded-2xl border border-[#E4E8F0] p-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 text-[15px] font-semibold leading-snug [overflow-wrap:anywhere]">{r.email}</p>
-                  <Badge state={r.state} />
-                </div>
+                <p className="!text-[15px] font-semibold !leading-snug !tracking-normal [overflow-wrap:anywhere]">{r.email}</p>
+                <div className="mt-1.5"><Badge state={r.state} /></div>
                 <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   {([['Signed up', day(r.signedUp)], ['Gets', gets(r)], ['Tyre size', r.size || '–'], ['Last email', lastMail(r)]] as const).map(([k, v]) => (
                     <div key={k}><dt className="text-xs text-[#6B7080]">{k}</dt><dd>{v}</dd></div>
