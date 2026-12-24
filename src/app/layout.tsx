@@ -1,3 +1,5 @@
+import HolidayStrip from '@/components/holiday/HolidayStrip';
+import { holidayOf } from '@/libs/holiday';
 import type { Metadata } from 'next';
 import './globals.css';
 import ClientProviders from '@/utils/Provider';
@@ -537,6 +539,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             > */}
             <TrafficSource />
             <Header />
+            <HolidayStrip holiday={holidayOf()} />
             {children}
             <Footer />
             <Searchlight />

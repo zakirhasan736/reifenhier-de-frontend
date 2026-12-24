@@ -1,0 +1,23 @@
+.sky { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; }
+.christmas { background: radial-gradient(120% 90% at 50% 0%, #1d4a3c 0%, #0f3029 48%, #0a211d 100%); }
+.newyear { background: radial-gradient(120% 90% at 50% 0%, #2a2f6b 0%, #161a45 48%, #0c0f2c 100%); }
+
+.flake { position: absolute; top: -12px; z-index: -1; border-radius: 50%; background: #fff; opacity: 0.55; animation: fall linear infinite; }
+@keyframes fall { to { transform: translate3d(18px, 760px, 0); } }
+.spark { position: absolute; z-index: -1; opacity: 0; animation: burst 5s ease-out infinite; }
+@keyframes burst { 0% { transform: scale(0.2); opacity: 0; } 12% { opacity: 0.95; } 45% { transform: scale(1); opacity: 0; } 100% { opacity: 0; } }
+
+.light { animation: glow 2.8s ease-in-out infinite; }
+.light:nth-of-type(3n + 1) { animation-delay: 0.9s; }
+.light:nth-of-type(3n + 2) { animation-delay: 1.8s; }
+@keyframes glow { 50% { opacity: 0.35; } }
+
+.bauble { transform-origin: 50% -40px; transition: transform 0.35s ease; }
+@media (hover: hover) { .item:hover .bauble { transform: rotate(-3deg); } }
+.item:focus-visible { outline: 3px solid #ffd479; outline-offset: 4px; border-radius: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flake, .spark, .light { animation: none; }
+  .spark { opacity: 0.5; }
+  .bauble { transition: none; }
+}
