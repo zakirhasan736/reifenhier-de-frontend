@@ -22,7 +22,7 @@ const TEXT: Record<Holiday, { small: string; title: string; text: string }> = {
 };
 const FLAKES = Array.from({ length: 22 }, (_, i) => ({ left: (i * 37) % 100, size: 2 + (i % 3) * 1.5, time: 11 + ((i * 5) % 9), delay: -((i * 3) % 17) }));
 /** left %, top %, size: beside the text, never on it */
-const SPARKS = [[84, 5, 96], [70, 9, 64], [94, 46, 58], [49, 60, 60]];
+const SPARKS = [[82, 2, 84], [70, 9, 64], [94, 46, 58], [49, 60, 60]];
 
 /** Garland with lights: one curve, stretched over the whole width. */
 function Garland({ holiday }: { holiday: Holiday }) {
@@ -54,7 +54,7 @@ export default function HolidayGifts({ holiday, drops, guides, now }: { holiday:
         {holiday === 'christmas'
           ? FLAKES.map((f, i) => <span key={i} aria-hidden className={css.flake} style={{ left: `${f.left}%`, width: f.size, height: f.size, animationDuration: `${f.time}s`, animationDelay: `${f.delay}s` }} />)
           : SPARKS.map(([left, top, size], i) => (
-              <svg key={left} aria-hidden className={css.spark} viewBox="0 0 100 100" width={size} height={size} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${i * 1.2}s` }}>
+              <svg key={left} aria-hidden className={`${css.spark} ${i === 0 || i === 3 ? '' : 'max-md:hidden'}`} viewBox="0 0 100 100" width={size} height={size} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${i * 1.2}s` }}>
                 {Array.from({ length: 12 }, (_, k) => <line key={k} x1="50" y1="22" x2="50" y2="4" stroke={i % 2 ? '#FFD479' : '#A9B6FF'} strokeWidth="2.5" strokeLinecap="round" transform={`rotate(${k * 30} 50 50)`} />)}
               </svg>
             ))}
