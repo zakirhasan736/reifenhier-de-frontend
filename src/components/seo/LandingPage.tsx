@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { cardProps } from '@/libs/cardProps';
 import type { ComponentProps } from 'react';
+import QuantitySwitch from '@/components/elements/QuantitySwitch';
 import ProductCard from '@/components/elements/cards/ProductCard';
 import { productCanonicalUrl, SITE_URL } from '@/libs/seo/site';
 import type { ListProduct } from '@/libs/seo/landingData';
@@ -65,6 +66,7 @@ export default function LandingPage({
             </Link>
           ) : null}
         </div>
+        <QuantitySwitch className="mb-4" />
         {/* Same card as the product listing (/produkte): EU label, price trend,
             cheapest shops, compare + favourite. */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-6 product-listing-grid-wrapper">

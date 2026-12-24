@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Loader2, Ruler, Search, SlidersHorizontal, X, Car } from 'lucide-react';
 import WheelCard from '@/components/elements/cards/WheelCard';
 import CarWheelSearch, { type ChosenCar } from './CarWheelSearch';
+import QuantitySwitch from '@/components/elements/QuantitySwitch';
 import WheelPreview, { guessBody } from './WheelPreview';
 import { wheelSizeLabel, wheelTitle, wheelPath } from '@/libs/wheels';
 import Link from 'next/link';
@@ -339,6 +340,7 @@ export default function WheelListing({ initial, query: initialQuery }: { initial
         </section>
       ) : null}
 
+      <QuantitySwitch unit="Felgen" className="-mb-3" />
       {/* toolbar */}
       <div className="flex flex-wrap items-center gap-2">
         <p className="mr-auto text-[14px] text-[#404042]">

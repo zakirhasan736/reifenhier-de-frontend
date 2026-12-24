@@ -32,7 +32,9 @@ import {
 import VendorExitLink from '@/components/elements/VendorExitLink';
 import ProductProof from '@/components/elements/ProductProof';
 import CardOffers, { CardShopList, splitOffers } from '@/components/elements/cards/CardOffers';
-import { formatEuro, shippingLabel, toMoneyNumber } from '@/libs/money';
+import { formatEuro, toMoneyNumber } from '@/libs/money';
+import { bestSet, goodsPrice, setShippingLabel } from '@/libs/setPrice';
+import { useQuantity } from '@/libs/useQuantity';
 import PriceSparkline from '@/components/elements/PriceSparkline';
 import { productImageSrc } from '@/libs/productImage';
 
@@ -366,7 +368,12 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
   const singlePrice =
     toMoneyNumber(cheapest_offer) === toMoneyNumber(expensive_offer);
 
-  const best = splitOffers(offers).shown[0];
+  const cheapest = splitOffers(offers).shown[0];
+  // 2 or 4 pieces: the shop with the lowest total incl. shipping
+  const qty = useQuantity();
+  const set = qty > 1 ? bestSet(offers, qty) : null;
+  const best = set?.offer ?? cheapest;
+  const setPrice = qty > 1 && best ? set?.total ?? goodsPrice(best, qty) : null;
   const exit = (item: Offer, instruction: string) => ({
     href: buildVendorExitUrl({
       token: item.affiliate_product_cloak_url,
@@ -619,7 +626,7 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
         {/* Best price: shop, price and shipping, then straight to the shop */}
         <div className="mt-auto pt-3 max-sm:pt-2">
           <div className="flex items-center flex-wrap justify-between gap-x-2 gap-y-1">
-            <span className="shrink-0 text-[12px] font-semibold font-secondary leading-none text-[#1F7A3A]">Bester Preis</span>
+            <span className="shrink-0 text-[12px] font-semibold font-secondary leading-none text-[#1F7A3A]">{setPrice == null ? 'Bester Preis' : `${qty} Reifen${set ? ' mit Versand' : ''}`}</span>
             <PriceSparkline
               points={price_trend?.points}
               current={toMoneyNumber(cheapest_offer) ?? toMoneyNumber(search_price)}
@@ -630,18 +637,21 @@ const wetMeta = getWetGripMeta(wetLetter || wet_grip);
           </div>
           <span className="mt-1 flex items-baseline gap-2 whitespace-nowrap">
             <span className="text-[24px] font-semibold font-primary text-[#16171A] leading-none tabular-nums">
-              {formatEuro(best?.price ?? cheapest_offer)}
+              {formatEuro(setPrice ?? best?.price ?? cheapest_offer)}
             </span>
             {!singlePrice && (
               <span style={{ textDecoration: 'line-through' }} className="text-[13px] font-secondary text-[#6B6E76] tabular-nums">
-                {formatEuro(expensive_offer)}
+                {formatEuro(setPrice != null ? goodsPrice({ price: expensive_offer }, qty) : expensive_offer)}
               </span>
             )}
           </span>
+          {setPrice != null && best ? (
+            <span className="mt-1 block font-secondary text-[12px] leading-[16px] text-[#5A5B61]">{formatEuro(best.price)} pro Reifen</span>
+          ) : null}
           {best ? (
             <span className="mt-1 flex flex-wrap justify-between gap-x-2 text-[12px] font-secondary leading-[16px] text-[#404042]">
               <span className="font-semibold text-[#16171A]">{best.vendor}</span>
-              <span>{shippingLabel(best.delivery_cost)}</span>
+              <span>{setShippingLabel(best, qty)}</span>
             </span>
           ) : null}
           <CardOffers offers={offers} exit={exit} />

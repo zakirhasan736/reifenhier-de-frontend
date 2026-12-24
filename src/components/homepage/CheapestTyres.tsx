@@ -1,5 +1,6 @@
 'use client';
 
+import QuantitySwitch from '@/components/elements/QuantitySwitch';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import ProductCard from '@/components/elements/cards/ProductCard';
@@ -80,6 +81,7 @@ export default function CheapestTyres({ category, products }: { category: string
           ))}
         </div>
       </div>
+      <QuantitySwitch className="mb-4" />
       {failed ? <p role="status" className="mb-3 text-[14px] text-[#B42318]">Diese Reifen konnten gerade nicht geladen werden. Bitte noch einmal antippen.</p> : null}
       <div aria-busy={Boolean(busy)} className={busy ? 'opacity-50 transition-opacity' : 'transition-opacity'}>
         <SsrCarousel key={shown.category} variant="products" ariaLabel={`Günstigste ${shown.category}`}>

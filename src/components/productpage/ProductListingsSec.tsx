@@ -18,6 +18,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 import SortingSearch from '@elements/search/SortingSearch';
 import Pagination from '@elements/Pagination';
+import QuantitySwitch from '@/components/elements/QuantitySwitch';
 import ProductList from './ProductList';
 import FilterSidebar from '@elements/search/FilterSidebar';
 import SearchlightTrigger from '@/components/searchlight/SearchlightTrigger';
@@ -306,7 +307,7 @@ const ProductListingsSec: React.FC<ProductListingProps> = ({
     <div className="product-listings-sec bg-mono-0 pt-12 pb-9 max-sm:pt-12 max-sm:pb-5">
       <div className="custom-container">
         <div className="product-listing-wrapper">
-          <div className="product-list-header border-b border-b-[#F5F5F7] mb-6 max-md:mb-4 flex items-center justify-between pb-5 gap-5 w-full">
+          <div className="product-list-header border-b border-b-[#F5F5F7] mb-6 max-md:mb-4 flex items-center justify-between pb-5 gap-5 max-sm:gap-2 w-full">
             <div className="filter-area-box flex items-center gap-8">
               {/* Mobile off-canvas */}
               <div className="filter-sidebar-search xl:hidden block">
@@ -483,6 +484,7 @@ const ProductListingsSec: React.FC<ProductListingProps> = ({
             </div>
 
             <div className="products-list-main-right-cont w-full max-md:w-full">
+              <QuantitySwitch className="mb-4" />
               <ProductList
                 products={isReady ? products : initialProducts}
                 loading={loading}
