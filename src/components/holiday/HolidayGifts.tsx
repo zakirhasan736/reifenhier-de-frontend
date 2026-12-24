@@ -21,7 +21,8 @@ const TEXT: Record<Holiday, { small: string; title: string; text: string }> = {
   },
 };
 const FLAKES = Array.from({ length: 22 }, (_, i) => ({ left: (i * 37) % 100, size: 2 + (i % 3) * 1.5, time: 11 + ((i * 5) % 9), delay: -((i * 3) % 17) }));
-const SPARKS = [[9, 20, 90], [88, 14, 110], [72, 62, 70], [22, 66, 64]];
+/** left %, top %, size: beside the text, never on it */
+const SPARKS = [[84, 5, 96], [70, 9, 64], [94, 46, 58], [49, 60, 60]];
 
 /** Garland with lights: one curve, stretched over the whole width. */
 function Garland({ holiday }: { holiday: Holiday }) {
@@ -59,9 +60,9 @@ export default function HolidayGifts({ holiday, drops, guides, now }: { holiday:
             ))}
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-[640px]">
+          <div className="max-w-[840px]">
             <p className="!text-[14px] font-semibold !leading-[140%] !tracking-normal !text-[#FFD479]">{t.small}</p>
-            <h2 id="festtage-title" className="mt-1.5 font-primary text-[25px] font-bold leading-[118%] md:text-[36px]">{list.length ? t.title : t.small}</h2>
+            <h2 id="festtage-title" className="mt-1.5 font-primary text-[25px] font-bold leading-[118%] [text-wrap:balance] md:text-[36px]">{list.length ? t.title : t.small}</h2>
             {list.length ? <p className="mt-2 !text-[15px] !leading-[155%] !tracking-normal opacity-85 md:!text-[16px]">{t.text}</p> : null}
           </div>
           {list.length ? (
@@ -76,15 +77,15 @@ export default function HolidayGifts({ holiday, drops, guides, now }: { holiday:
           <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 md:gap-x-5">
             {list.map((d, i) => {
               const image = Array.isArray(d.product_image) ? d.product_image[0] : d.product_image;
-              const name = modelName(d);
+              const name = modelName(d).replace(/\s+\/\s+/g, ' '); // left over from "109R/107R"
               return (
                 <li key={d.slug} className={i % 2 ? 'md:pt-8' : ''}>
                   <Link href={`/produkte/${d.slug}`} className={`${css.item} flex h-full flex-col items-center text-center`} aria-label={`${name} ${sizeLabel(d.size, d.product_name)}: ${formatEuro(d.now)} bei ${shopLabel(d.vendor)}, vor 30 Tagen ${formatEuro(d.before)}`}>
                     <span className={`${css.bauble} flex flex-col items-center`}>
                       <span aria-hidden className="h-6 w-px bg-white/45 md:h-8" />
                       <span aria-hidden className="h-2.5 w-4 rounded-t-[4px] bg-[#FFD479]" />
-                      <span className="relative flex aspect-square w-[118px] items-center justify-center rounded-full bg-white shadow-[inset_-10px_-12px_24px_rgba(15,23,42,0.13),0_14px_28px_-12px_rgba(0,0,0,0.6)] sm:w-[140px] md:w-[158px]">
-                        {image ? <Image src={image} alt="" width={160} height={160} className="h-[74%] w-[74%] object-contain mix-blend-multiply" /> : null}
+                      <span className="relative flex h-[118px] w-[118px] items-center justify-center rounded-full bg-white shadow-[inset_-10px_-12px_24px_rgba(15,23,42,0.13),0_14px_28px_-12px_rgba(0,0,0,0.6)] sm:h-[140px] sm:w-[140px] md:h-[158px] md:w-[158px]">
+                        {image ? <Image src={image} alt="" width={160} height={160} className="!h-[74%] !w-[74%] object-contain mix-blend-multiply" /> : null}
                         <span className="absolute -right-1 top-1 rounded-full bg-[#C8322B] px-2 py-1 text-[13px] font-bold leading-none">−{d.percent} %</span>
                       </span>
                     </span>
